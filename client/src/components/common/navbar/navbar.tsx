@@ -16,9 +16,8 @@ export default function Navbar() {
   }, []);
 
   const navLinks = [
-    { label: "Home", href: "#" },
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
+    { label: "Home", href: "/" },
+    { label: "About us", href: "/about-us" },
   ];
 
   return (
