@@ -3,8 +3,17 @@ import { createBrowserRouter } from "react-router-dom";
 
 import Loader from "../components/common/loader/loader";
 
-import { AboutUsPage, HomePage } from "./lazy-files";
 import WebsiteLayout from "@/components/layout/website-layout";
+import AuthenticationLayout from "@/components/layout/authentication-layout";
+
+import {
+  AboutUsPage,
+  ContactUsPage,
+  ForgotPasswordPage,
+  HomePage,
+  LoginPage,
+  SignUpPage,
+} from "./lazy-files";
 
 const router = createBrowserRouter([
   {
@@ -12,7 +21,7 @@ const router = createBrowserRouter([
     element: <WebsiteLayout />,
     children: [
       {
-        path: "",
+        index: true,
         element: (
           <Suspense fallback={<Loader />}>
             <HomePage />
@@ -20,10 +29,48 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: "/about-us",
+        path: "about-us",
         element: (
           <Suspense fallback={<Loader />}>
             <AboutUsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "contact-us",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <ContactUsPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+  {
+    path: "/",
+    element: <AuthenticationLayout />,
+    children: [
+      {
+        path: "login",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <LoginPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "sign-up",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <SignUpPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "forgot-password",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <ForgotPasswordPage />
           </Suspense>
         ),
       },

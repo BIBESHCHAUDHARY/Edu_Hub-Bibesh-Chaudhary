@@ -1,11 +1,13 @@
-import { Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import { navItems } from "@/constants/bar-data";
 
 export default function Navbar() {
   const [isSticky, setIsSticky] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -15,14 +17,9 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
-    { label: "Home", href: "/" },
-    { label: "About us", href: "/about-us" },
-  ];
-
   return (
     <nav
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
+      className={`fixed top-0 w-full z-50 transition-all  border-b border-primary duration-300 ${
         isSticky
           ? "bg-background/80 backdrop-blur-lg border-b border-border/40 shadow-md"
           : "bg-transparent"
@@ -42,59 +39,38 @@ export default function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a
+            {navItems.map((link) => (
+              <NavLink
                 key={link.label}
-                href={link.href}
-                className="text-foreground/70 hover:text-foreground transition-colors duration-200 text-sm font-medium"
+                to={link.path}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition-colors duration-200 ${
+                    isActive
+                      ? "text-primary font-semibold"
+                      : "text-foreground/70 hover:text-primary"
+                  }`
+                }
               >
                 {link.label}
-              </a>
+              </NavLink>
             ))}
           </div>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Button
-              variant="ghost"
-              className="text-foreground hover:bg-muted hover:text-primary transition-all duration-300"
+              onClick={() => navigate("/login")}
+              className="cursor-pointer hover:bg-white hover:border hover:border-primary hover:text-primary transition-all duration-200"
             >
               Login
             </Button>
-            <Button className="bg-linear-to-r from-primary to-secondary hover:shadow-lg hover:shadow-primary/30 text-primary-foreground font-medium transition-all duration-300 transform hover:scale-105">
-              Get Started
+            <Button
+              onClick={() => navigate("/sign-up")}
+              className="cursor-pointer hover:bg-white hover:border hover:border-primary hover:text-primary transition-all duration-200"
+            >
+              Sign Up
             </Button>
           </div>
-
-          <button
-            className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors"
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-            aria-label="Toggle menu"
-          >
-            {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
         </div>
-
-        {isMobileOpen && (
-          <div className="md:hidden pb-6 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="block text-foreground/70 hover:text-primary transition-colors text-sm font-medium"
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="flex flex-col gap-3 pt-4 border-t border-border">
-              <Button variant="outline" className="w-full bg-transparent">
-                Login
-              </Button>
-              <Button className="w-full bg-linear-to-r from-primary to-secondary text-primary-foreground">
-                Get Started
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </nav>
   );
