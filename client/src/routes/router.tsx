@@ -7,12 +7,13 @@ import WebsiteLayout from "@/components/layout/website-layout";
 import AuthenticationLayout from "@/components/layout/authentication-layout";
 
 import {
-  AboutUsPage,
-  ContactUsPage,
-  ForgotPasswordPage,
   HomePage,
   LoginPage,
-  SignUpPage,
+  AboutUsPage,
+  ContactUsPage,
+  StudentSignUpPage,
+  ForgotPasswordPage,
+  InstructorSignUpPage,
 } from "./lazy-files";
 
 const router = createBrowserRouter([
@@ -59,10 +60,18 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: "sign-up",
+        path: "sign-up/instructor",
         element: (
           <Suspense fallback={<Loader />}>
-            <SignUpPage />
+            <InstructorSignUpPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "sign-up/student",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <StudentSignUpPage />
           </Suspense>
         ),
       },

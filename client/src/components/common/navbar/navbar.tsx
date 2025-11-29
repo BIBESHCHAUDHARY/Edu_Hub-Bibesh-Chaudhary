@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { navItems } from "@/constants/bar-data";
 
@@ -59,16 +64,37 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             <Button
               onClick={() => navigate("/login")}
-              className="cursor-pointer hover:bg-white hover:border hover:border-primary hover:text-primary transition-all duration-200"
+              className="cursor-pointer hover:bg-white border hover:border-primary hover:text-primary transition-all duration-200"
             >
               Login
             </Button>
-            <Button
-              onClick={() => navigate("/sign-up")}
-              className="cursor-pointer hover:bg-white hover:border hover:border-primary hover:text-primary transition-all duration-200"
-            >
-              Sign Up
-            </Button>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button className="cursor-pointer border border-primary hover:bg-white hover:text-primary transition-all duration-200">
+                  Sign Up
+                </Button>
+              </PopoverTrigger>
+
+              <PopoverContent
+                className="w-40 p-1 border border-primary"
+                align="end"
+              >
+                <div
+                  className="cursor-pointer px-2 py-1 rounded-sm hover:bg-primary hover:text-white"
+                  onClick={() => navigate("/sign-up/instructor")}
+                >
+                  Instructor
+                </div>
+
+                <div
+                  className="cursor-pointer px-2 py-1 rounded-sm hover:bg-primary hover:text-white"
+                  onClick={() => navigate("/sign-up/student")}
+                >
+                  Student
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
       </div>

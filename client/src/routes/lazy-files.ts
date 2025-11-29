@@ -3,7 +3,13 @@ import { lazy } from "react";
 // Authentication Pages
 export const LoginPage = lazy(() => import("@/pages/auth/login"));
 
-export const SignUpPage = lazy(() => import("@/pages/auth/sign-up"));
+export const InstructorSignUpPage = lazy(
+  () => import("@/pages/auth/sign-up/instructor")
+);
+
+export const StudentSignUpPage = lazy(
+  () => import("@/pages/auth/sign-up/student")
+);
 
 export const ForgotPasswordPage = lazy(
   () => import("@/pages/auth/forgot-password")
