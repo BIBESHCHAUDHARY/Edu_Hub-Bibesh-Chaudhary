@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
@@ -19,10 +19,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { toast } from "sonner";
 
 const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -32,8 +35,38 @@ const LoginForm = () => {
     },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
-    console.log(data);
+  const onSubmit = async (data: LoginFormValues) => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await res.json();
+
+      if (res.status === 200) {
+        toast.success("Logged in successful");
+
+        if (result.user.role === "STUDENT") {
+          navigate("/dashboard/student");
+        } else if (result.user.role === "INSTRUCTOR") {
+          navigate("/dashboard/instructor");
+        } else if (result.user.role === "admin") {
+          navigate("/dashboard/admin");
+        }
+
+        localStorage.setItem("user_type", result.user.role);
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error("Login Error.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

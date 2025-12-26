@@ -6,6 +6,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { toast } from "sonner";
 import { useState } from "react";
 import {
   studentSignUpFormSchema,
@@ -13,14 +14,18 @@ import {
 } from "@/schema/auth/sign-up-schema";
 import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 const StudentSignUpForm = () => {
+  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [loading] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const navigate = useNavigate();
 
   const form = useForm<StudentSignUpFormValues>({
     resolver: zodResolver(studentSignUpFormSchema),
@@ -33,8 +38,34 @@ const StudentSignUpForm = () => {
     },
   });
 
-  const onSubmit = (data: StudentSignUpFormValues) => {
-    console.log(data);
+  const onSubmit = async (data: StudentSignUpFormValues) => {
+    setLoading(true);
+    try {
+      const res = await fetch(
+        "http://localhost:3000/api/auth/students/signup",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        }
+      );
+
+      const result = await res.json();
+
+      if (res.status === 201) {
+        toast.success("Student signup successful");
+        navigate("/login");
+      }
+
+      localStorage.setItem("token", result.token);
+    } catch (err) {
+      console.log(err);
+      toast.error("Signup Error.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,7 +82,7 @@ const StudentSignUpForm = () => {
           className="space-y-4 w-full"
           onSubmit={form.handleSubmit(onSubmit)}
         >
-          <div className=" h-[calc(100vh-400px)] overflow-y-scroll space-y-4">
+          <div className=" h-[calc(100vh-400px)] overflow-y-scroll space-y-4 px-1">
             <FormField
               control={form.control}
               name="firstName"
@@ -147,6 +178,41 @@ const StudentSignUpForm = () => {
                         className="absolute right-0 top-0 h-full px-3"
                       >
                         {showPassword ? (
+                          <EyeIcon className="h-4 w-4" />
+                        ) : (
+                          <EyeOffIcon className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="confirmPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirm Password</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Input
+                        type={showConfirmPassword ? "text" : "password"}
+                        placeholder="Confirm your password"
+                        disabled={loading}
+                        {...field}
+                      />
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        className="absolute right-0 top-0 h-full px-3"
+                      >
+                        {showConfirmPassword ? (
                           <EyeIcon className="h-4 w-4" />
                         ) : (
                           <EyeOffIcon className="h-4 w-4" />

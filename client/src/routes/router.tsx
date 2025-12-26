@@ -15,6 +15,7 @@ import {
   ForgotPasswordPage,
   InstructorSignUpPage,
 } from "./lazy-files";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 
 const router = createBrowserRouter([
   {
@@ -84,6 +85,11 @@ const router = createBrowserRouter([
         ),
       },
     ],
+  },
+  {
+    path: "/dashboard/*",
+    element: <DashboardLayout />,
+    children: [{}],
   },
 ]);
 

@@ -1,110 +1,124 @@
 import { z } from "zod";
 
-export const studentSignUpFormSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(3, { message: "First name must be atleast 3 characters long." })
-    .max(12, { message: "First name must be at most 12 characters long." }),
+export const studentSignUpFormSchema = z
+  .object({
+    firstName: z
+      .string()
+      .trim()
+      .min(3, { message: "First name must be atleast 3 characters long." })
+      .max(12, { message: "First name must be at most 12 characters long." }),
 
-  lastName: z
-    .string()
-    .trim()
-    .min(3, { message: "Last name must be atleast 3 characters long." })
-    .max(12, { message: "Last name must be at most 12 characters long." }),
+    lastName: z
+      .string()
+      .trim()
+      .min(3, { message: "Last name must be atleast 3 characters long." })
+      .max(12, { message: "Last name must be at most 12 characters long." }),
 
-  email: z
-    .string()
-    .trim()
-    .max(50)
-    .email({ message: "Please enter a valid email address." }),
+    email: z
+      .string()
+      .trim()
+      .max(50)
+      .email({ message: "Please enter a valid email address." }),
 
-  phoneNumber: z
-    .string()
-    .trim()
-    .regex(/^\+?[1-9]\d{1,14}$/, {
-      message: "Please enter a valid phone number.",
-    }),
+    phoneNumber: z
+      .string()
+      .trim()
+      .regex(/^\+?[1-9]\d{1,14}$/, {
+        message: "Please enter a valid phone number.",
+      }),
 
-  password: z
-    .string()
-    .trim()
-    .min(8, { message: "Password must be at least 8 characters long." })
-    .max(30, { message: "Password must be at most 30 characters long." })
-    .regex(/[A-Z]/, {
-      message: "Password must contain at least one uppercase letter.",
-    })
-    .regex(/[a-z]/, {
-      message: "Password must contain at least one lowercase letter.",
-    })
-    .regex(/[^A-Za-z0-9]/, {
-      message: "Password must contain at least one special character.",
-    }),
-});
+    password: z
+      .string()
+      .trim()
+      .min(8, { message: "Password must be at least 8 characters long." })
+      .max(30, { message: "Password must be at most 30 characters long." })
+      .regex(/[A-Z]/, {
+        message: "Password must contain at least one uppercase letter.",
+      })
+      .regex(/[a-z]/, {
+        message: "Password must contain at least one lowercase letter.",
+      })
+      .regex(/[^A-Za-z0-9]/, {
+        message: "Password must contain at least one special character.",
+      }),
+
+    confirmPassword: z.string().trim(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords didn't matched.",
+    path: ["confirmPassword"],
+  });
 
 export type StudentSignUpFormValues = z.infer<typeof studentSignUpFormSchema>;
 
-export const instructorSignUpFormSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(3, { message: "First name must be atleast 3 characters long." })
-    .max(12, { message: "First name must be at most 12 characters long." }),
+export const instructorSignUpFormSchema = z
+  .object({
+    firstName: z
+      .string()
+      .trim()
+      .min(3, { message: "First name must be atleast 3 characters long." })
+      .max(12, { message: "First name must be at most 12 characters long." }),
 
-  lastName: z
-    .string()
-    .trim()
-    .min(3, { message: "Last name must be atleast 3 characters long." })
-    .max(12, { message: "Last name must be at most 12 characters long." }),
+    lastName: z
+      .string()
+      .trim()
+      .min(3, { message: "Last name must be atleast 3 characters long." })
+      .max(12, { message: "Last name must be at most 12 characters long." }),
 
-  email: z
-    .string()
-    .trim()
-    .max(50)
-    .email({ message: "Please enter a valid email address." }),
+    email: z
+      .string()
+      .trim()
+      .max(50)
+      .email({ message: "Please enter a valid email address." }),
 
-  phoneNumber: z
-    .string()
-    .trim()
-    .regex(/^\+?[1-9]\d{1,14}$/, {
-      message: "Please enter a valid phone number.",
-    }),
+    phoneNumber: z
+      .string()
+      .trim()
+      .regex(/^\+?[1-9]\d{1,14}$/, {
+        message: "Please enter a valid phone number.",
+      }),
 
-  password: z
-    .string()
-    .trim()
-    .min(8, { message: "Password must be at least 8 characters long." })
-    .max(30, { message: "Password must be at most 30 characters long." })
-    .regex(/[A-Z]/, {
-      message: "Password must contain at least one uppercase letter.",
-    })
-    .regex(/[a-z]/, {
-      message: "Password must contain at least one lowercase letter.",
-    })
-    .regex(/[^A-Za-z0-9]/, {
-      message: "Password must contain at least one special character.",
-    }),
-
-  idDocument: z
-    .instanceof(File, { message: "ID Document is required." })
-    .refine((file) => file.size <= 5 * 1024 * 1024, {
-      message: "File size must be under 5MB.",
-    }),
-
-  certifications: z
-    .array(
-      z.instanceof(File).refine((file) => file.size <= 5 * 1024 * 1024, {
-        message: "File size must be under 5MB.",
+    password: z
+      .string()
+      .trim()
+      .min(8, { message: "Password must be at least 8 characters long." })
+      .max(30, { message: "Password must be at most 30 characters long." })
+      .regex(/[A-Z]/, {
+        message: "Password must contain at least one uppercase letter.",
       })
-    )
-    .min(1, { message: "Please upload at least one certification." }),
+      .regex(/[a-z]/, {
+        message: "Password must contain at least one lowercase letter.",
+      })
+      .regex(/[^A-Za-z0-9]/, {
+        message: "Password must contain at least one special character.",
+      }),
 
-  cv: z
-    .instanceof(File, { message: "CV is required." })
-    .refine((file) => file.size <= 5 * 1024 * 1024, {
-      message: "CV must be under 5MB.",
-    }),
-});
+    confirmPassword: z.string().trim(),
+
+    // idDocument: z
+    //   .instanceof(File, { message: "ID Document is required." })
+    //   .refine((file) => file.size <= 5 * 1024 * 1024, {
+    //     message: "File size must be under 5MB.",
+    //   }),
+
+    // certifications: z
+    //   .array(
+    //     z.instanceof(File).refine((file) => file.size <= 5 * 1024 * 1024, {
+    //       message: "File size must be under 5MB.",
+    //     })
+    //   )
+    //   .min(1, { message: "Please upload at least one certification." }),
+
+    // cv: z
+    //   .instanceof(File, { message: "CV is required." })
+    //   .refine((file) => file.size <= 5 * 1024 * 1024, {
+    //     message: "CV must be under 5MB.",
+    //   }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords didn't matched.",
+    path: ["confirmPassword"],
+  });
 
 export type InstructorSignUpFormValues = z.infer<
   typeof instructorSignUpFormSchema
