@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { Computer } from "lucide-react";
-
+import { NavLink } from "react-router-dom";
+import { useAppSelector } from "@/redux/hooks";
 import {
   Sidebar,
   SidebarContent,
@@ -16,7 +18,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Link } from "react-router-dom";
 import {
   adminSidebar,
   instituteSidebar,
@@ -24,28 +25,31 @@ import {
   userSidebar,
 } from "@/constants/bar-data";
 
+const DASHBOARD_BASE = "/dashboard";
+
 export default function DashboardSidebar() {
   const { state } = useSidebar();
 
-  const userType = localStorage.getItem("user_type");
+  const userType = useAppSelector((state) => state.authentication.role);
 
-  let sidebarData = [];
-  if (userType === "admin") {
-    sidebarData = adminSidebar;
-  } else if (userType === "INSTITUTE") {
-    sidebarData = instituteSidebar;
-  } else if (userType === "INSTRUCTOR") {
-    sidebarData = instructorSidebar;
-  } else {
-    sidebarData = userSidebar;
-  }
+  const sidebarData = useMemo(() => {
+    switch (userType) {
+      case "admin":
+        return adminSidebar;
+      case "INSTITUTE":
+        return instituteSidebar;
+      case "INSTRUCTOR":
+        return instructorSidebar;
+      default:
+        return userSidebar;
+    }
+  }, [userType]);
 
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader className="border-b h-16 justify-center">
         <div className="flex items-center gap-2">
           <Computer className="h-4 w-4" />
-
           {state === "expanded" && (
             <span className="text-lg font-bold">Edu_Hub</span>
           )}
@@ -54,20 +58,40 @@ export default function DashboardSidebar() {
       <SidebarContent>
         <SidebarMenu>
           {sidebarData.map((item) => {
-            const isActive = item.href;
+            const to = `${DASHBOARD_BASE}${item.href}`;
 
             return (
               <SidebarMenuItem key={item.name}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <SidebarMenuButton asChild isActive={Boolean(isActive)}>
-                      <Link to={item.href}>
-                        <item.icon className="h-4 w-4" />
-                        {state === "expanded" && (
-                          <span className="text-xs">{item.name}</span>
-                        )}
-                      </Link>
-                    </SidebarMenuButton>
+                    <NavLink to={to} end={false}>
+                      {({ isActive }) => (
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          className={`transition-colors cursor-pointer   ${
+                            isActive ? "text-primary" : "text-muted-foreground"
+                          }`}
+                        >
+                          <item.icon
+                            className={`h-4 w-4 ${
+                              isActive ? "text-primary" : ""
+                            }`}
+                          />
+
+                          {state === "expanded" && (
+                            <span
+                              className={`text-xs font-medium ${
+                                isActive
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                          )}
+                        </SidebarMenuButton>
+                      )}
+                    </NavLink>
                   </TooltipTrigger>
 
                   {state === "collapsed" && (
@@ -79,7 +103,6 @@ export default function DashboardSidebar() {
           })}
         </SidebarMenu>
       </SidebarContent>
-
       <SidebarFooter>
         <SidebarSeparator />
       </SidebarFooter>

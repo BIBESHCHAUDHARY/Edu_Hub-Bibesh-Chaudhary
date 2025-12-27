@@ -1,12 +1,13 @@
+import { toast } from "sonner";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FcGoogle } from "react-icons/fc";
 import { useForm } from "react-hook-form";
+import { FcGoogle } from "react-icons/fc";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Link, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   loginFormSchema,
   type LoginFormValues,
@@ -19,13 +20,21 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { toast } from "sonner";
+import { useAppDispatch } from "@/redux/hooks";
+import {
+  setEmail,
+  setIsAuthenticated,
+  setRole,
+  setToken,
+  setUserDetails,
+} from "@/redux/slice/authentication-slice";
 
 const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -51,15 +60,24 @@ const LoginForm = () => {
       if (res.status === 200) {
         toast.success("Logged in successful");
 
+        dispatch(setToken(result?.token));
+        dispatch(setEmail(result?.user?.email));
+        dispatch(setRole(result?.user?.role));
+        dispatch(setUserDetails(result?.user));
+        dispatch(setIsAuthenticated(true));
+
         if (result.user.role === "STUDENT") {
           navigate("/dashboard/student");
         } else if (result.user.role === "INSTRUCTOR") {
           navigate("/dashboard/instructor");
+        } else if (result.user.role === "INSTITUTE") {
+          navigate("/dashboard/institute");
         } else if (result.user.role === "admin") {
           navigate("/dashboard/admin");
         }
-
-        localStorage.setItem("user_type", result.user.role);
+      }
+      if (res.status === 403) {
+        toast.error("Please request for admin aprroval.");
       }
     } catch (err) {
       console.log(err);

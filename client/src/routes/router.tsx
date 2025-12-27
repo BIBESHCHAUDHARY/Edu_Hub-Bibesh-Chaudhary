@@ -14,6 +14,11 @@ import {
   StudentSignUpPage,
   ForgotPasswordPage,
   InstructorSignUpPage,
+  AdminInstitueListPage,
+  AdminInstituteAddPage,
+  InstitueInstructorListPage,
+  InstituteInstructorAddPage,
+  AdminInstructorListPage,
 } from "./lazy-files";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
@@ -89,7 +94,48 @@ const router = createBrowserRouter([
   {
     path: "/dashboard/*",
     element: <DashboardLayout />,
-    children: [{}],
+    children: [
+      {
+        path: "admin/institutes",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminInstitueListPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "admin/institutes/add",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminInstituteAddPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "admin/instructors",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminInstructorListPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "institute/instructors",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstitueInstructorListPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "institute/instructors/add",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteInstructorAddPage />
+          </Suspense>
+        ),
+      },
+    ],
   },
 ]);
 

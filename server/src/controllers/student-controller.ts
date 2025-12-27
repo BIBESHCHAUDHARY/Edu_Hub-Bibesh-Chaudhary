@@ -27,7 +27,6 @@ export const studentSignup = async (req: Request, res: Response) => {
   try {
     await client.query("BEGIN");
 
-    // Check if email already exists
     const existing = await client.query(
       `SELECT * FROM users WHERE email = $1`,
       [email]
@@ -39,7 +38,6 @@ export const studentSignup = async (req: Request, res: Response) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const fullName = `${firstName} ${lastName}`;
 
-    // Insert into users
     const userRes = await client.query(
       `INSERT INTO users (full_name, email, password_hash, role) 
        VALUES ($1, $2, $3, 'STUDENT') RETURNING id, full_name, email`,
@@ -48,7 +46,6 @@ export const studentSignup = async (req: Request, res: Response) => {
 
     const userId = userRes.rows[0].id;
 
-    // Insert into students table
     await client.query(`INSERT INTO students (user_id) VALUES ($1)`, [userId]);
 
     await client.query("COMMIT");

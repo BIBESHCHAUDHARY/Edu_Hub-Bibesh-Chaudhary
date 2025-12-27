@@ -123,3 +123,29 @@ export const instructorSignUpFormSchema = z
 export type InstructorSignUpFormValues = z.infer<
   typeof instructorSignUpFormSchema
 >;
+
+export const instituteFormSchema = z.object({
+  name: z.string().min(2, "Institute name is required"),
+  email: z.string().email("Invalid email address"),
+  phone: z.string().min(10, "Phone number is required"),
+  address: z.string().min(3, "Address is required"),
+  password: z
+    .string()
+    .trim()
+    .min(8, { message: "Password must be at least 8 characters long." })
+    .max(30, { message: "Password must be at most 30 characters long." })
+    .regex(/[A-Z]/, {
+      message: "Password must contain at least one uppercase letter.",
+    })
+    .regex(/[a-z]/, {
+      message: "Password must contain at least one lowercase letter.",
+    })
+    .regex(/[0-9]/, {
+      message: "Password must contain at least one Number.",
+    })
+    .regex(/[^A-Za-z0-9]/, {
+      message: "Password must contain at least one special character.",
+    }),
+});
+
+export type InstituteFormValues = z.infer<typeof instituteFormSchema>;

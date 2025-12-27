@@ -4,7 +4,6 @@ export async function initializeDatabase() {
   const client = await pool.connect();
 
   try {
-    // Users table
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -17,7 +16,21 @@ export async function initializeDatabase() {
       );
     `);
 
-    // Students table
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS institutes (
+        id SERIAL PRIMARY KEY,
+        user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        phone VARCHAR(20),
+        address TEXT,
+        instructors INT[] DEFAULT '{}',
+        is_active BOOLEAN DEFAULT TRUE,
+        created_by INT NOT NULL REFERENCES users(id),
+        created_at TIMESTAMP DEFAULT now(),
+        updated_at TIMESTAMP DEFAULT now()
+      );
+    `);
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS students (
         id SERIAL PRIMARY KEY,
@@ -27,25 +40,13 @@ export async function initializeDatabase() {
       );
     `);
 
-    // Instructors table
     await client.query(`
       CREATE TABLE IF NOT EXISTS instructors (
         id SERIAL PRIMARY KEY,
         user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        institute_id INT NOT NULL,
+        institute_id INT NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
         phone_number VARCHAR(20),
         approved BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT now(),
-        updated_at TIMESTAMP DEFAULT now()
-      );
-    `);
-
-    // Institutes table
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS institutes (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        subscription_plan VARCHAR(50),
         created_at TIMESTAMP DEFAULT now(),
         updated_at TIMESTAMP DEFAULT now()
       );

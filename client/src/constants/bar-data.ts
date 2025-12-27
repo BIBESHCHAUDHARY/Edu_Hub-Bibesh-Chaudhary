@@ -17,6 +17,7 @@ import {
   Star,
   Bell,
   User,
+  Users2Icon,
 } from "lucide-react";
 
 export const navItems = [
@@ -26,8 +27,9 @@ export const navItems = [
 ];
 
 export const adminSidebar = [
-  { name: "Dashboard", href: "/admin/dashboard", icon: Home },
+  { name: "Dashboard", href: "/admin/dash", icon: Home },
   { name: "Institutes", href: "/admin/institutes", icon: Building2 },
+  { name: "Instructors", href: "/admin/instructors", icon: Users2Icon },
   { name: "Categories", href: "/admin/categories", icon: Tags },
   { name: "Payments", href: "/admin/payments", icon: DollarSign },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart2 },
@@ -35,7 +37,7 @@ export const adminSidebar = [
 ];
 
 export const instituteSidebar = [
-  { name: "Dashboard", href: "/institute/dashboard", icon: Home },
+  { name: "Dashboard", href: "/institute/dash", icon: Home },
   { name: "Instructors", href: "/institute/instructors", icon: Users },
   { name: "Courses", href: "/institute/courses", icon: BookOpen },
   { name: "Categories", href: "/institute/categories", icon: LayoutList },
@@ -46,7 +48,7 @@ export const instituteSidebar = [
 ];
 
 export const instructorSidebar = [
-  { name: "Dashboard", href: "/instructor/dashboard", icon: Home },
+  { name: "Dashboard", href: "/instructor/dash", icon: Home },
   { name: "My Profile", href: "/instructor/profile", icon: User },
   { name: "Create Course", href: "/instructor/create-course", icon: FilePlus2 },
   { name: "My Courses", href: "/instructor/courses", icon: BookOpen },
@@ -55,7 +57,7 @@ export const instructorSidebar = [
 ];
 
 export const userSidebar = [
-  { name: "Home", href: "/user/home", icon: Home },
+  { name: "Home", href: "/user/dash", icon: Home },
   { name: "Browse Courses", href: "/user/courses", icon: Search },
   { name: "My Courses", href: "/user/my-courses", icon: BookOpen },
   { name: "Certificates", href: "/user/certificates", icon: Star },

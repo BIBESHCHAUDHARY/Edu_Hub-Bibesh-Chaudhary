@@ -1,34 +1,22 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db.js";
-import { signToken } from "../utils/jwt.js";
 import type { Request, Response } from "express";
 
 export const instructorSignup = async (req: Request, res: Response) => {
-  const { firstName, lastName, email, password, confirmPassword, phoneNumber } =
+  const { firstName, lastName, email, password, phoneNumber, instituteId } =
     req.body;
-
-  console.log(
-    firstName,
-    lastName,
-    email,
-    password,
-    confirmPassword,
-    phoneNumber
-  );
 
   if (
     !firstName ||
     !lastName ||
     !email ||
     !password ||
-    !confirmPassword ||
-    !phoneNumber
+    !phoneNumber ||
+    !instituteId
   ) {
-    return res.status(400).json({ message: "All fields are required" });
-  }
-
-  if (password !== confirmPassword) {
-    return res.status(400).json({ message: "Passwords do not match" });
+    return res
+      .status(400)
+      .json({ message: "All fields including instituteId are required" });
   }
 
   const client = await pool.connect();
@@ -36,19 +24,26 @@ export const instructorSignup = async (req: Request, res: Response) => {
   try {
     await client.query("BEGIN");
 
-    // Check if email already exists
-    const existing = await client.query(
+    const existingUser = await client.query(
       `SELECT * FROM users WHERE email = $1`,
       [email]
     );
-    if (existing.rows.length > 0) {
+    if (existingUser.rows.length > 0) {
       return res.status(400).json({ message: "Email already registered" });
+    }
+
+    const instituteCheck = await client.query(
+      `SELECT id FROM institutes WHERE id = $1`,
+      [instituteId]
+    );
+    if (instituteCheck.rows.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "Selected institute does not exist" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const fullName = `${firstName} ${lastName}`;
-
-    // Insert into users
     const userRes = await client.query(
       `INSERT INTO users (full_name, email, password_hash, role) 
        VALUES ($1, $2, $3, 'INSTRUCTOR') RETURNING id, full_name, email`,
@@ -57,10 +52,10 @@ export const instructorSignup = async (req: Request, res: Response) => {
 
     const userId = userRes.rows[0].id;
 
-    // Insert into instructors table
     await client.query(
-      `INSERT INTO instructors (user_id, institute_id, phone_number, approved) VALUES ($1, $2, $3, false)`,
-      [userId, 1, phoneNumber]
+      `INSERT INTO instructors (user_id, institute_id, phone_number, approved) 
+       VALUES ($1, $2, $3, false)`,
+      [userId, instituteId, phoneNumber]
     );
 
     await client.query("COMMIT");
@@ -68,6 +63,7 @@ export const instructorSignup = async (req: Request, res: Response) => {
     res.status(201).json({
       message: "Instructor application submitted successfully",
       user: userRes.rows[0],
+      instituteId,
     });
   } catch (err) {
     await client.query("ROLLBACK");
@@ -75,5 +71,72 @@ export const instructorSignup = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Server error" });
   } finally {
     client.release();
+  }
+};
+
+export const listInstructor = async (req: Request, res: Response) => {
+  const client = await pool.connect();
+
+  try {
+    const { rows } = await client.query(`
+      SELECT 
+        instr.id AS instructorId,
+        instr.phone_number,
+        instr.approved,
+        u.id AS userId,
+        u.full_name,
+        u.email,
+        i.id AS instituteId,
+        i.name AS instituteName,
+        i.phone AS institutePhone,
+        i.address AS instituteAddress,
+        i.is_active AS instituteIsActive
+      FROM instructors instr
+      JOIN users u ON instr.user_id = u.id
+      JOIN institutes i ON instr.institute_id = i.id
+      ORDER BY instr.created_at DESC
+    `);
+
+    res.json({ instructors: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  } finally {
+    client.release();
+  }
+};
+
+export const toggleInstructorApproval = async (req: Request, res: Response) => {
+  const { instructorId } = req.params;
+  const { approved } = req.body as { approved: boolean };
+
+  console.log(instructorId, approved);
+
+  if (approved === undefined) {
+    return res.status(400).json({ message: "Approved status is required" });
+  }
+
+  try {
+    const { rowCount } = await pool.query(
+      `
+      UPDATE instructors
+      SET approved = $1, updated_at = now()
+      WHERE id = $2
+      `,
+      [approved, instructorId]
+    );
+
+    if (rowCount === 0) {
+      return res.status(404).json({ message: "Instructor not found" });
+    }
+
+    res.json({
+      message: `Instructor has been ${
+        approved ? "approved" : "disapproved"
+      } successfully`,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
   }
 };
