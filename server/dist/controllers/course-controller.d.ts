@@ -1,0 +1,6 @@
+import type { Request, Response } from "express";
+export declare const createCourse: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const listCourses: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const updateCourse: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const deleteCourse: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+//# sourceMappingURL=course-controller.d.ts.map

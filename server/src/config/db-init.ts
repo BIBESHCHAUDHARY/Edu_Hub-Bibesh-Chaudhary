@@ -52,6 +52,21 @@ export async function initializeDatabase() {
       );
     `);
 
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS courses (
+        id SERIAL PRIMARY KEY,
+        institute_id INT NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        duration_hours INT,
+        price DECIMAL(10,2),
+        max_students INT,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT now(),
+        updated_at TIMESTAMP DEFAULT now()
+      );
+    `);
+
     console.log("All tables are initialized!");
   } catch (err) {
     console.error("Error initializing database:", err);

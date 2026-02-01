@@ -35,11 +35,30 @@ export const AdminInstructorListPage = lazy(
   () => import("@/pages/dashboard/admin/instructor/page")
 );
 
-// Institute Dashbaord Pages
+// Admin Dashboard Pages
+export const AdminDashboardPage = lazy(
+  () => import("@/pages/dashboard/admin/dashboard/page")
+);
+
+// Institute Dashboard Pages
+export const InstituteDashboardPage = lazy(
+  () => import("@/pages/dashboard/institute/dashboard/page")
+);
+
 export const InstituteInstructorAddPage = lazy(
   () => import("@/pages/dashboard/institute/instructor/add-institute/page")
 );
 
 export const InstitueInstructorListPage = lazy(
   () => import("@/pages/dashboard/institute/instructor/page")
+);
+
+// Instructor Dashboard Pages
+export const InstructorDashboardPage = lazy(
+  () => import("@/pages/dashboard/instructor/dashboard/page")
+);
+
+// Student Dashboard Pages
+export const StudentDashboardPage = lazy(
+  () => import("@/pages/dashboard/student/dashboard/page")
 );

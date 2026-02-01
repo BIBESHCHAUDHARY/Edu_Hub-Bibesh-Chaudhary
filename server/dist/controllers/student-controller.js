@@ -1,6 +1,5 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db.js";
-import { signToken } from "../utils/jwt.js";
 export const studentSignup = async (req, res) => {
     const { firstName, lastName, email, password, confirmPassword, phoneNumber } = req.body;
     if (!firstName ||

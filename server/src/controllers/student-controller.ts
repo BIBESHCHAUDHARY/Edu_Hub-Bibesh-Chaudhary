@@ -1,6 +1,5 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db.js";
-import { signToken } from "../utils/jwt.js";
 import type { Request, Response } from "express";
 
 export const studentSignup = async (req: Request, res: Response) => {

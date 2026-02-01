@@ -12,9 +12,11 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAppSelector } from "@/redux/hooks";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 
 interface Instructor {
-  instructorId: number;
+  instructorid: number;
   full_name: string;
   email: string;
   phone_number: string;
@@ -27,9 +29,9 @@ interface Instructor {
 }
 
 const InstructorListPage = () => {
-  const [instructors, setInstructors] = useState<Instructor[]>([]);
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [instructors, setInstructors] = useState<Instructor[]>([]);
   const { token } = useAppSelector((state) => state.authentication);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ const InstructorListPage = () => {
           "http://localhost:3000/api/instructor/list",
           {
             headers: { Authorization: `Bearer ${token}` },
-          }
+          },
         );
         setInstructors(res.data.instructors);
       } catch (error) {
@@ -52,6 +54,29 @@ const InstructorListPage = () => {
 
     fetchInstructors();
   }, [token]);
+
+  const handleToggle = async (instructorId: number, currentStatus: boolean) => {
+    try {
+      const res = await axios.patch(
+        `http://localhost:3000/api/instructor/approve/${instructorId}`,
+        { approved: !currentStatus },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+
+      setInstructors((prev) =>
+        prev.map((inst) =>
+          inst.instructorid === instructorId
+            ? { ...inst, approved: !currentStatus }
+            : inst,
+        ),
+      );
+
+      toast.success(res.data.message);
+    } catch (error) {
+      console.error("Failed to update approval:", error);
+      toast.error("Error updating approval");
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -95,11 +120,18 @@ const InstructorListPage = () => {
               </TableRow>
             ) : (
               instructors?.map((inst) => (
-                <TableRow key={inst.instructorId}>
+                <TableRow key={inst.instructorid}>
                   <TableCell>{inst.full_name}</TableCell>
                   <TableCell>{inst.email}</TableCell>
                   <TableCell>{inst.phone_number}</TableCell>
-                  <TableCell>{inst.approved ? "Yes" : "No"}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={inst.approved}
+                      onCheckedChange={() =>
+                        handleToggle(inst.instructorid, inst.approved)
+                      }
+                    />
+                  </TableCell>
                 </TableRow>
               ))
             )}

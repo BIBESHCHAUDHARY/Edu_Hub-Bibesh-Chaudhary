@@ -92,7 +92,7 @@ const AddInstructorForm = () => {
           className="space-y-4 w-full"
           onSubmit={form.handleSubmit(onSubmit)}
         >
-          <div className=" overflow-y-scroll space-y-4 px-1">
+          <div className=" space-y-4 px-1">
             <FormField
               control={form.control}
               name="firstName"
