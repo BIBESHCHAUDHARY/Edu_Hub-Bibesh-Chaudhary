@@ -1,6 +1,10 @@
 import pool from "../config/db.js";
 import type { Request, Response } from "express";
-import type { CreateCourseBody, UpdateCourseBody, CourseContentBody } from "../types/course.js";
+import type {
+  CreateCourseBody,
+  UpdateCourseBody,
+  CourseContentBody,
+} from "../types/course.js";
 
 export const discoverCourses = async (req: Request, res: Response) => {
   const search = (req.query.search as string) || "";
@@ -67,12 +71,17 @@ export const getCourseById = async (req: Request, res: Response) => {
        WHERE c.id = $1 AND c.is_active = TRUE`,
       [courseId]
     );
-    if (rows.length === 0) return res.status(404).json({ message: "Course not found" });
+    if (rows.length === 0)
+      return res.status(404).json({ message: "Course not found" });
     const avg = await pool.query(
       "SELECT COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS count FROM reviews WHERE course_id = $1",
       [courseId]
     );
-    res.json({ course: rows[0], averageRating: avg.rows[0]?.avg_rating, totalReviews: avg.rows[0]?.count ?? 0 });
+    res.json({
+      course: rows[0],
+      averageRating: avg.rows[0]?.avg_rating,
+      totalReviews: avg.rows[0]?.count ?? 0,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
@@ -132,7 +141,10 @@ export const createCourse = async (req: Request, res: Response) => {
       if (instructorRows.length === 0) {
         return res
           .status(403)
-          .json({ message: "Instructor not found, not approved, or institute inactive" });
+          .json({
+            message:
+              "Instructor not found, not approved, or institute inactive",
+          });
       }
 
       instituteId = instructorRows[0].institute_id;
@@ -145,7 +157,16 @@ export const createCourse = async (req: Request, res: Response) => {
       `INSERT INTO courses (institute_id, instructor_id, title, description, duration_hours, price, max_students, thumbnail_url)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, institute_id, instructor_id, title, description, duration_hours, price, max_students, is_active, created_at, updated_at`,
-      [instituteId, instructorId, title, description, duration_hours, price, max_students, thumbnail_url ?? null]
+      [
+        instituteId,
+        instructorId,
+        title,
+        description,
+        duration_hours,
+        price,
+        max_students,
+        thumbnail_url ?? null,
+      ]
     );
 
     await client.query("COMMIT");
@@ -200,7 +221,10 @@ export const listCourses = async (req: Request, res: Response) => {
       if (instructorRows.length === 0) {
         return res
           .status(403)
-          .json({ message: "Instructor not found, not approved, or institute inactive" });
+          .json({
+            message:
+              "Instructor not found, not approved, or institute inactive",
+          });
       }
 
       instituteId = instructorRows[0].institute_id;
@@ -391,8 +415,16 @@ export const deleteCourse = async (req: Request, res: Response) => {
 export const addCourseContent = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const { courseId } = req.params;
-  const { title, content_type, file_path, url, sort_order, duration_seconds }: CourseContentBody = req.body;
-  if (!title || !content_type) return res.status(400).json({ message: "title and content_type required" });
+  const {
+    title,
+    content_type,
+    file_path,
+    url,
+    sort_order,
+    duration_seconds,
+  }: CourseContentBody = req.body;
+  if (!title || !content_type)
+    return res.status(400).json({ message: "title and content_type required" });
 
   try {
     const course = await pool.query(
@@ -401,16 +433,75 @@ export const addCourseContent = async (req: Request, res: Response) => {
        WHERE c.id = $1 AND (i.user_id = $2 OR c.instructor_id IN (SELECT id FROM instructors WHERE user_id = $2))`,
       [courseId, req.user.userId]
     );
-    if (course.rows.length === 0) return res.status(404).json({ message: "Course not found or access denied" });
+    if (course.rows.length === 0)
+      return res
+        .status(404)
+        .json({ message: "Course not found or access denied" });
 
     const { rows } = await pool.query(
       `INSERT INTO course_content (course_id, title, content_type, file_path, url, sort_order, duration_seconds)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, course_id, title, content_type, file_path, url, sort_order, duration_seconds, created_at`,
-      [courseId, title, content_type, file_path ?? null, url ?? null, sort_order ?? 0, duration_seconds ?? null]
+      [
+        courseId,
+        title,
+        content_type,
+        file_path ?? null,
+        url ?? null,
+        sort_order ?? 0,
+        duration_seconds ?? null,
+      ]
     );
     res.status(201).json({ content: rows[0] });
   } catch (err: any) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+/** Add course content with file upload (photo, video, etc.). Expects multipart with optional file. */
+export const addCourseContentUpload = async (req: Request, res: Response) => {
+  if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+  const { courseId } = req.params;
+  const { title, content_type, url, sort_order, duration_seconds } =
+    req.body as Record<string, string>;
+  const file = (req as Request & { file?: { filename: string } }).file;
+  if (!title || !content_type)
+    return res.status(400).json({ message: "title and content_type required" });
+  if (!file && !url)
+    return res
+      .status(400)
+      .json({ message: "Provide either a file upload or url" });
+
+  try {
+    const course = await pool.query(
+      `SELECT c.id FROM courses c
+       JOIN institutes i ON c.institute_id = i.id
+       WHERE c.id = $1 AND (i.user_id = $2 OR c.instructor_id IN (SELECT id FROM instructors WHERE user_id = $2))`,
+      [courseId, req.user.userId]
+    );
+    if (course.rows.length === 0)
+      return res
+        .status(404)
+        .json({ message: "Course not found or access denied" });
+
+    const file_path = file ? file.filename : null;
+    const { rows } = await pool.query(
+      `INSERT INTO course_content (course_id, title, content_type, file_path, url, sort_order, duration_seconds)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, course_id, title, content_type, file_path, url, sort_order, duration_seconds, created_at`,
+      [
+        courseId,
+        title,
+        content_type,
+        file_path,
+        url || null,
+        sort_order ? Number(sort_order) : 0,
+        duration_seconds ? Number(duration_seconds) : null,
+      ]
+    );
+    res.status(201).json({ content: rows[0] });
+  } catch (err: unknown) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
   }
@@ -434,7 +525,8 @@ export const listCourseContent = async (req: Request, res: Response) => {
 export const updateCourseContent = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const { courseId, contentId } = req.params;
-  const { title, content_type, file_path, url, sort_order, duration_seconds } = req.body;
+  const { title, content_type, file_path, url, sort_order, duration_seconds } =
+    req.body;
 
   try {
     const course = await pool.query(
@@ -443,16 +535,29 @@ export const updateCourseContent = async (req: Request, res: Response) => {
        WHERE c.id = $1 AND (i.user_id = $2 OR c.instructor_id IN (SELECT id FROM instructors WHERE user_id = $2))`,
       [courseId, req.user.userId]
     );
-    if (course.rows.length === 0) return res.status(404).json({ message: "Course not found or access denied" });
+    if (course.rows.length === 0)
+      return res
+        .status(404)
+        .json({ message: "Course not found or access denied" });
 
     const { rowCount, rows } = await pool.query(
       `UPDATE course_content SET title = COALESCE($1, title), content_type = COALESCE($2, content_type),
         file_path = COALESCE($3, file_path), url = COALESCE($4, url), sort_order = COALESCE($5, sort_order),
         duration_seconds = COALESCE($6, duration_seconds), updated_at = now()
        WHERE id = $7 AND course_id = $8 RETURNING *`,
-      [title, content_type, file_path, url, sort_order, duration_seconds, contentId, courseId]
+      [
+        title,
+        content_type,
+        file_path,
+        url,
+        sort_order,
+        duration_seconds,
+        contentId,
+        courseId,
+      ]
     );
-    if (rowCount === 0) return res.status(404).json({ message: "Content not found" });
+    if (rowCount === 0)
+      return res.status(404).json({ message: "Content not found" });
     res.json({ content: rows[0] });
   } catch (err) {
     console.error(err);
@@ -470,9 +575,16 @@ export const deleteCourseContent = async (req: Request, res: Response) => {
        WHERE c.id = $1 AND (i.user_id = $2 OR c.instructor_id IN (SELECT id FROM instructors WHERE user_id = $2))`,
       [courseId, req.user.userId]
     );
-    if (course.rows.length === 0) return res.status(404).json({ message: "Course not found or access denied" });
-    const { rowCount } = await pool.query("DELETE FROM course_content WHERE id = $1 AND course_id = $2", [contentId, courseId]);
-    if (rowCount === 0) return res.status(404).json({ message: "Content not found" });
+    if (course.rows.length === 0)
+      return res
+        .status(404)
+        .json({ message: "Course not found or access denied" });
+    const { rowCount } = await pool.query(
+      "DELETE FROM course_content WHERE id = $1 AND course_id = $2",
+      [contentId, courseId]
+    );
+    if (rowCount === 0)
+      return res.status(404).json({ message: "Content not found" });
     res.json({ message: "Content deleted" });
   } catch (err) {
     console.error(err);
@@ -484,7 +596,8 @@ export const addCategoryToCourse = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const { courseId } = req.params;
   const { category_id } = req.body;
-  if (!category_id) return res.status(400).json({ message: "category_id required" });
+  if (!category_id)
+    return res.status(400).json({ message: "category_id required" });
 
   try {
     await pool.query(
@@ -506,7 +619,8 @@ export const removeCategoryFromCourse = async (req: Request, res: Response) => {
       "DELETE FROM course_categories WHERE course_id = $1 AND category_id = $2",
       [courseId, categoryId]
     );
-    if (rowCount === 0) return res.status(404).json({ message: "Association not found" });
+    if (rowCount === 0)
+      return res.status(404).json({ message: "Association not found" });
     res.json({ message: "Category removed from course" });
   } catch (err) {
     console.error(err);

@@ -28,6 +28,7 @@ import {
   AdminSupportPage,
   InstituteDashboardPage,
   InstituteCoursesPage,
+  InstituteCourseDetailPage,
   InstituteEnrollmentsPage,
   InstituteRevenuePage,
   InstituteAnalyticsPage,
@@ -245,6 +246,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "institute/courses/:courseId",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteCourseDetailPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "institute/enrollments",
         element: (
           <Suspense fallback={<Loader />}>
@@ -305,6 +314,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<Loader />}>
             <InstructorCoursesPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "instructor/courses/:courseId",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteCourseDetailPage />
           </Suspense>
         ),
       },

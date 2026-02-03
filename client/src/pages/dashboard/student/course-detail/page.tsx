@@ -22,6 +22,12 @@ export default function StudentCourseDetailPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [enrolled, setEnrolled] = useState(false);
+  const [progress, setProgress] = useState<{
+    enrollment_id: number;
+    progress_percent: number;
+    completed_at: string | null;
+    completed_content_ids: number[];
+  } | null>(null);
 
   useEffect(() => {
     if (!courseId) return;
@@ -41,7 +47,13 @@ export default function StudentCourseDetailPage() {
         setCourse(courseRes.data.course);
         setContent(contentRes.data.content || []);
         setReviews(reviewRes.data.reviews || []);
-        setEnrolled(Boolean(enrollRes.data?.enrolled));
+        const isEnrolled = Boolean(enrollRes.data?.enrolled);
+        setEnrolled(isEnrolled);
+        if (isEnrolled) {
+          return api
+            .get(`/enrollment/course/${courseId}/progress`)
+            .then((r) => setProgress(r.data));
+        }
       })
       .catch(() => setCourse(null))
       .finally(() => setLoading(false));
@@ -134,8 +146,21 @@ export default function StudentCourseDetailPage() {
           <p className="text-muted-foreground">
             {course.description as string}
           </p>
-          <p className="mt-2">Institute: {course.institute_name as string}</p>
+          <p className="mt-2 text-sm">
+            <strong>Institute:</strong> {course.institute_name as string}
+          </p>
+          {course.instructor_name && (
+            <p className="text-sm">
+              <strong>Instructor:</strong> {course.instructor_name as string}
+            </p>
+          )}
           <p className="font-medium">NPR {Number(course.price) || 0}</p>
+          {enrolled && progress && (
+            <p className="text-sm text-muted-foreground">
+              Progress: {progress.progress_percent}%
+              {progress.completed_at && " · Completed"}
+            </p>
+          )}
           {!enrolled && (
             <div className="mt-4 flex flex-col gap-2">
               {isPaidCourse ? (
@@ -174,36 +199,131 @@ export default function StudentCourseDetailPage() {
       </Card>
       {content.length > 0 && (
         <div>
-          <h2 className="text-xl font-semibold mb-2">Course Content</h2>
-          <ul className="space-y-2">
-            {content.map((item) => (
-              <li key={item.id} className="flex items-center gap-2">
-                <span>{item.title}</span>
-                <span className="text-sm text-muted-foreground">
-                  ({item.content_type})
-                </span>
-                {item.url && (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary text-sm"
-                  >
-                    Open
-                  </a>
-                )}
-                {item.file_path && (
-                  <a
-                    href={`${baseUrl}/uploads/${item.file_path}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary text-sm"
-                  >
-                    Download
-                  </a>
-                )}
-              </li>
-            ))}
+          <h2 className="text-xl font-semibold mb-2">
+            Course Content
+            {enrolled && progress && (
+              <span className="text-sm font-normal text-muted-foreground ml-2">
+                ({progress.completed_content_ids?.length ?? 0}/{content.length}{" "}
+                completed)
+              </span>
+            )}
+          </h2>
+          <ul className="space-y-4">
+            {content.map((item) => {
+              const isCompleted = progress?.completed_content_ids?.includes(
+                item.id
+              );
+              const contentUrl =
+                item.url ||
+                (item.file_path
+                  ? `${baseUrl}/uploads/${item.file_path}`
+                  : null);
+              const isVideo = item.content_type === "video";
+              const isImage = item.content_type === "image";
+              return (
+                <li key={item.id} className="rounded-lg border p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{item.title}</span>
+                    <span className="text-xs text-muted-foreground capitalize">
+                      {item.content_type}
+                    </span>
+                  </div>
+                  {enrolled && contentUrl && (
+                    <div className="mt-2">
+                      {isVideo && (
+                        <video
+                          src={contentUrl}
+                          controls
+                          className="max-w-full rounded-md max-h-64"
+                          preload="metadata"
+                        />
+                      )}
+                      {isImage && (
+                        <a
+                          href={contentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block"
+                        >
+                          <img
+                            src={contentUrl}
+                            alt={item.title}
+                            className="max-w-full rounded-md max-h-64 object-contain"
+                          />
+                        </a>
+                      )}
+                      {!isVideo && !isImage && (
+                        <a
+                          href={contentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary text-sm"
+                        >
+                          Open / View
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 mt-2">
+                    {contentUrl && (
+                      <a
+                        href={contentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary text-sm"
+                      >
+                        {isVideo || isImage ? "Open in new tab" : "Open"}
+                      </a>
+                    )}
+                    {enrolled && progress && !isCompleted && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          api
+                            .post(
+                              `/enrollment/${progress.enrollment_id}/content/${item.id}/complete`
+                            )
+                            .then((r) => {
+                              toast.success(
+                                r.data?.completed
+                                  ? "Course completed!"
+                                  : "Marked as complete"
+                              );
+                              setProgress((p) =>
+                                p
+                                  ? {
+                                      ...p,
+                                      progress_percent:
+                                        r.data.progress_percent ??
+                                        p.progress_percent,
+                                      completed_at:
+                                        r.data.completed_at ?? p.completed_at,
+                                      completed_content_ids: [
+                                        ...(p.completed_content_ids || []),
+                                        item.id,
+                                      ],
+                                    }
+                                  : p
+                              );
+                            })
+                            .catch(() =>
+                              toast.error("Failed to update progress")
+                            );
+                        }}
+                      >
+                        Mark complete
+                      </Button>
+                    )}
+                    {enrolled && isCompleted && (
+                      <span className="text-xs text-green-600 font-medium">
+                        Completed
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

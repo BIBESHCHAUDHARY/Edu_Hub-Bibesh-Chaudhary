@@ -21,7 +21,8 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 
 interface AddCourseFormProps {
-  onSuccess?: () => void;
+  /** Called with the new course id so the parent can redirect to course detail to add resources */
+  onSuccess?: (courseId?: number) => void;
   onCancel?: () => void;
 }
 
@@ -46,21 +47,31 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
       const submitData = {
         title: data.title,
         description: data.description || undefined,
-        duration_hours: data.duration_hours ? parseInt(data.duration_hours) : undefined,
+        duration_hours: data.duration_hours
+          ? parseInt(data.duration_hours)
+          : undefined,
         price: data.price ? parseFloat(data.price) : undefined,
-        max_students: data.max_students ? parseInt(data.max_students) : undefined,
+        max_students: data.max_students
+          ? parseInt(data.max_students)
+          : undefined,
       };
 
       const response = await api.post("/course/create", submitData);
 
       if (response.status === 201) {
-        toast.success("Course created successfully!");
+        const courseId = response.data?.course?.id;
+        toast.success(
+          courseId
+            ? "Course created! Add photos and videos on the next page."
+            : "Course created successfully!"
+        );
         form.reset();
-        onSuccess?.();
+        onSuccess?.(courseId);
       }
     } catch (error: any) {
       console.error(error);
-      const errorMessage = error.response?.data?.message || "Failed to create course";
+      const errorMessage =
+        error.response?.data?.message || "Failed to create course";
       toast.error(errorMessage);
     } finally {
       setLoading(false);

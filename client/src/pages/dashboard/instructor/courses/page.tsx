@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { PlusIcon } from "lucide-react";
 import AddCourseForm from "../../institute/courses/components/add-course-form";
 
@@ -20,6 +27,7 @@ interface Course {
 }
 
 export default function InstructorCoursesPage() {
+  const navigate = useNavigate();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -40,9 +48,10 @@ export default function InstructorCoursesPage() {
     fetchCourses();
   }, []);
 
-  const handleCourseCreated = () => {
+  const handleCourseCreated = (courseId?: number) => {
     setIsSheetOpen(false);
-    fetchCourses(); // Refresh the courses list
+    fetchCourses();
+    if (courseId) navigate(`/dashboard/instructor/courses/${courseId}`);
   };
 
   return (
@@ -78,7 +87,9 @@ export default function InstructorCoursesPage() {
       ) : courses.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-muted-foreground text-lg">No courses yet.</p>
-          <p className="text-sm text-muted-foreground mt-2">Start by creating your first course.</p>
+          <p className="text-sm text-muted-foreground mt-2">
+            Start by creating your first course.
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -86,7 +97,11 @@ export default function InstructorCoursesPage() {
             <Card key={course.id} className="hover:shadow-md transition-shadow">
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
-                  <h3 className="font-semibold text-lg leading-tight">{course.title}</h3>
+                  <Link to={`/dashboard/instructor/courses/${course.id}`}>
+                    <h3 className="font-semibold text-lg leading-tight hover:text-primary">
+                      {course.title}
+                    </h3>
+                  </Link>
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${
                       course.is_active
@@ -104,6 +119,12 @@ export default function InstructorCoursesPage() {
                     {course.description}
                   </p>
                 )}
+                <Link
+                  to={`/dashboard/instructor/courses/${course.id}`}
+                  className="text-sm text-primary hover:underline"
+                >
+                  Add / manage photos & videos
+                </Link>
                 <div className="flex justify-between text-sm">
                   <span className="font-medium">Price:</span>
                   <span>NPR {course.price ?? 0}</span>

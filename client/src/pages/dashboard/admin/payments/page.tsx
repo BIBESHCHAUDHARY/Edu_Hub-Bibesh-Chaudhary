@@ -1,21 +1,155 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+type PaymentRow = {
+  id: number;
+  student_id: number;
+  course_id: number | null;
+  amount: number;
+  provider: string;
+  status: string;
+  created_at: string;
+  student_name: string;
+  student_email: string;
+  course_title: string | null;
+};
 
 export default function AdminPaymentsPage() {
-  const [payments, setPayments] = useState<Array<{ id: number; amount: number; student_name: string; course_title: string; created_at: string }>>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
 
   useEffect(() => {
-    api.get("/payment/admin/all").then((r) => setPayments(r.data.payments || [])).catch(() => setPayments([])).finally(() => setLoading(false));
+    api
+      .get("/payment/admin/all")
+      .then((r) => setPayments(r.data.payments || []))
+      .catch(() => setPayments([]))
+      .finally(() => setLoading(false));
   }, []);
+
+  const filtered = payments.filter((p) => {
+    const matchSearch =
+      !search ||
+      (p.student_name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (p.student_email || "").toLowerCase().includes(search.toLowerCase()) ||
+      (p.course_title || "").toLowerCase().includes(search.toLowerCase());
+    const matchStatus =
+      !statusFilter ||
+      (p.status || "").toLowerCase() === statusFilter.toLowerCase();
+    return matchSearch && matchStatus;
+  });
+
+  const statuses = Array.from(
+    new Set(payments.map((p) => (p.status || "unknown").toLowerCase()))
+  ).sort();
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">All Payments</h1>
-      {loading ? <p>Loading...</p> : payments.length === 0 ? <p className="text-muted-foreground">No payments.</p> : payments.map((p) => (
-        <Card key={p.id}><CardContent className="pt-4"><p className="font-medium">{p.student_name}</p><p className="text-sm">{p.course_title} — NPR {p.amount}</p><p className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</p></CardContent></Card>
-      ))}
+      <p className="text-muted-foreground text-sm">
+        View which student paid for which course, amount, provider, and status.
+      </p>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex flex-wrap gap-4 items-center justify-between">
+            <div className="flex flex-wrap gap-2 items-center">
+              <Input
+                placeholder="Search by student, email or course..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="max-w-xs"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">All statuses</option>
+                {statuses.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {filtered.length} payment{filtered.length !== 1 ? "s" : ""}
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <p className="text-muted-foreground py-8 text-center">Loading...</p>
+          ) : filtered.length === 0 ? (
+            <p className="text-muted-foreground py-8 text-center">
+              No payments found.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead className="text-right">Amount (NPR)</TableHead>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">
+                      {p.student_name || "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {p.student_email || "—"}
+                    </TableCell>
+                    <TableCell>{p.course_title || "—"}</TableCell>
+                    <TableCell className="text-right font-medium">
+                      {Number(p.amount).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="capitalize">
+                      {p.provider || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={
+                          (p.status || "").toLowerCase() === "completed"
+                            ? "text-green-600 font-medium"
+                            : (p.status || "").toLowerCase() === "failed"
+                            ? "text-destructive"
+                            : ""
+                        }
+                      >
+                        {p.status || "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-xs">
+                      {p.created_at
+                        ? new Date(p.created_at).toLocaleString()
+                        : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

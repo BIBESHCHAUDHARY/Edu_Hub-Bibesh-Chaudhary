@@ -106,6 +106,9 @@ export const InstructorDiscussionsPage = lazy(
 export const InstituteCoursesPage = lazy(
   () => import("@/pages/dashboard/institute/courses/page")
 );
+export const InstituteCourseDetailPage = lazy(
+  () => import("@/pages/dashboard/institute/courses/course-detail/page")
+);
 export const InstituteEnrollmentsPage = lazy(
   () => import("@/pages/dashboard/institute/enrollments/page")
 );
