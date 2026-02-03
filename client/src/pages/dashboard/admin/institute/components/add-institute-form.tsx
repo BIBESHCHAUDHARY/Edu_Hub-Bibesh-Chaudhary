@@ -18,8 +18,7 @@ import {
   instituteFormSchema,
   type InstituteFormValues,
 } from "@/schema/auth/sign-up-schema";
-import axios from "axios";
-import { useAppSelector } from "@/redux/hooks";
+import { api } from "@/lib/api";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 const AddInstituteForm = () => {
@@ -27,7 +26,6 @@ const AddInstituteForm = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
-  const { token } = useAppSelector((state) => state.authentication);
 
   const form = useForm<InstituteFormValues>({
     resolver: zodResolver(instituteFormSchema),
@@ -43,16 +41,7 @@ const AddInstituteForm = () => {
   const onSubmit = async (data: InstituteFormValues) => {
     setLoading(true);
     try {
-      const res = await axios.post(
-        "http://localhost:3000/api/auth/institue/signup",
-        data,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const res = await api.post("/auth/institute/signup", data);
 
       if (res.status === 201) {
         toast.success("Institute added successfully");

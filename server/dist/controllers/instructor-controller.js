@@ -50,25 +50,29 @@ export const instructorSignup = async (req, res) => {
 };
 export const listInstructor = async (req, res) => {
     const client = await pool.connect();
+    const instituteId = req.user?.instituteId;
     try {
-        const { rows } = await client.query(`
+        const query = `
       SELECT 
-        instr.id AS instructorId,
+        instr.id AS "instructorId",
         instr.phone_number,
         instr.approved,
-        u.id AS userId,
+        u.id AS "userId",
         u.full_name,
         u.email,
-        i.id AS instituteId,
-        i.name AS instituteName,
-        i.phone AS institutePhone,
-        i.address AS instituteAddress,
-        i.is_active AS instituteIsActive
+        i.id AS "instituteId",
+        i.name AS "instituteName",
+        i.phone AS "institutePhone",
+        i.address AS "instituteAddress",
+        i.is_active AS "instituteIsActive"
       FROM instructors instr
       JOIN users u ON instr.user_id = u.id
       JOIN institutes i ON instr.institute_id = i.id
+      ${instituteId ? "WHERE instr.institute_id = $1" : ""}
       ORDER BY instr.created_at DESC
-    `);
+    `;
+        const values = instituteId ? [instituteId] : [];
+        const { rows } = await client.query(query, values);
         res.json({ instructors: rows });
     }
     catch (err) {
@@ -102,6 +106,96 @@ export const toggleInstructorApproval = async (req, res) => {
     catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
+    }
+};
+export const listMyCourses = async (req, res) => {
+    if (!req.user)
+        return res.status(401).json({ message: "Unauthorized" });
+    const instructorId = req.user.specificId;
+    if (!instructorId)
+        return res.status(403).json({ message: "Instructor profile not found" });
+    try {
+        const { rows } = await pool.query(`SELECT c.id, c.title, c.description, c.duration_hours, c.price, c.thumbnail_url, c.is_active, c.created_at,
+              i.name AS institute_name
+       FROM courses c
+       JOIN institutes i ON c.institute_id = i.id
+       WHERE c.instructor_id = $1 ORDER BY c.created_at DESC`, [instructorId]);
+        res.json({ courses: rows });
+    }
+    catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+export const instructorAnalytics = async (req, res) => {
+    if (!req.user)
+        return res.status(401).json({ message: "Unauthorized" });
+    const instructorId = req.user.specificId;
+    if (!instructorId)
+        return res.status(403).json({ message: "Instructor profile not found" });
+    try {
+        const enrollments = await pool.query(`SELECT COUNT(*) AS total FROM enrollments e
+       JOIN courses c ON e.course_id = c.id WHERE c.instructor_id = $1`, [instructorId]);
+        const ratings = await pool.query(`SELECT COALESCE(AVG(r.rating), 0) AS avg_rating, COUNT(*) AS review_count
+       FROM reviews r
+       JOIN courses c ON r.course_id = c.id WHERE c.instructor_id = $1`, [instructorId]);
+        const courses = await pool.query("SELECT COUNT(*) AS count FROM courses WHERE instructor_id = $1", [instructorId]);
+        res.json({
+            totalEnrollments: Number(enrollments.rows[0]?.total ?? 0),
+            averageRating: Number(ratings.rows[0]?.avg_rating ?? 0),
+            totalReviews: Number(ratings.rows[0]?.review_count ?? 0),
+            totalCourses: Number(courses.rows[0]?.count ?? 0),
+        });
+    }
+    catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+export const getInstructorProfile = async (req, res) => {
+    if (!req.user)
+        return res.status(401).json({ message: "Unauthorized" });
+    const instructorId = req.user.specificId;
+    if (!instructorId)
+        return res.status(403).json({ message: "Instructor profile not found" });
+    try {
+        const { rows } = await pool.query(`SELECT u.id, u.full_name, u.email, u.phone, u.avatar_url, instr.id AS instructor_id, instr.bio, instr.institute_id, i.name AS institute_name
+       FROM users u
+       JOIN instructors instr ON instr.user_id = u.id
+       JOIN institutes i ON instr.institute_id = i.id
+       WHERE instr.id = $1`, [instructorId]);
+        if (rows.length === 0)
+            return res.status(404).json({ message: "Profile not found" });
+        res.json({ instructor: rows[0] });
+    }
+    catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+export const updateInstructorProfile = async (req, res) => {
+    if (!req.user)
+        return res.status(401).json({ message: "Unauthorized" });
+    const instructorId = req.user.specificId;
+    const { full_name, phone, bio, avatar_url } = req.body;
+    if (!instructorId)
+        return res.status(403).json({ message: "Instructor profile not found" });
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        await client.query(`UPDATE users SET full_name = COALESCE($1, full_name), phone = COALESCE($2, phone), avatar_url = COALESCE($3, avatar_url), updated_at = now()
+       WHERE id = (SELECT user_id FROM instructors WHERE id = $4)`, [full_name, phone, avatar_url, instructorId]);
+        await client.query(`UPDATE instructors SET bio = COALESCE($1, bio), updated_at = now() WHERE id = $2`, [bio, instructorId]);
+        await client.query("COMMIT");
+        res.json({ message: "Profile updated" });
+    }
+    catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
+    }
+    finally {
+        client.release();
     }
 };
 //# sourceMappingURL=instructor-controller.js.map

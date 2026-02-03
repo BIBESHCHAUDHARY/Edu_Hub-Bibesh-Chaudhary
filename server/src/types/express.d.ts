@@ -6,6 +6,8 @@ declare global {
       user?: {
         userId: string;
         role: string;
+        specificId?: number;
+        instituteId?: number;
       };
     }
   }

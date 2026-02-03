@@ -11,12 +11,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useAppSelector } from "@/redux/hooks";
+import { api } from "@/lib/api";
 
 interface Instructor {
-  instructorid: number;
-  userid: number;
+  instructorId: number;
+  userId: number;
   full_name: string;
   email: string;
   phone_number: string;
@@ -32,19 +31,13 @@ const InstructorListPage = () => {
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { token } = useAppSelector((state) => state.authentication);
 
   useEffect(() => {
     const fetchInstructors = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(
-          "http://localhost:3000/api/instructor/list/",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        setInstructors(res.data.instructors);
+        const res = await api.get("/instructor/admin/list");
+        setInstructors(res.data.instructors ?? []);
       } catch (error) {
         console.error(error);
       } finally {
@@ -53,25 +46,20 @@ const InstructorListPage = () => {
     };
 
     fetchInstructors();
-  }, [token]);
+  }, []);
 
   const handleToggle = async (instructorId: number, currentStatus: boolean) => {
     try {
-      const res = await axios.patch(
-        `http://localhost:3000/api/instructor/approve/${instructorId}`,
-        { approved: !currentStatus },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
+      await api.patch(`/instructor/admin/approve/${instructorId}`, {
+        approved: !currentStatus,
+      });
       setInstructors((prev) =>
         prev.map((inst) =>
-          inst.instructorid === instructorId
+          inst.instructorId === instructorId
             ? { ...inst, approved: !currentStatus }
             : inst
         )
       );
-
-      console.log(res.data.message);
     } catch (error) {
       console.error("Failed to update approval:", error);
     }
@@ -100,6 +88,7 @@ const InstructorListPage = () => {
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Phone</TableHead>
+              <TableHead>Institute</TableHead>
               <TableHead>Approved</TableHead>
             </TableRow>
           </TableHeader>
@@ -107,27 +96,28 @@ const InstructorListPage = () => {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center">
+                <TableCell colSpan={5} className="text-center">
                   Loading...
                 </TableCell>
               </TableRow>
             ) : instructors.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center">
+                <TableCell colSpan={5} className="text-center">
                   No instructors found
                 </TableCell>
               </TableRow>
             ) : (
               instructors.map((inst) => (
-                <TableRow key={inst.instructorid}>
+                <TableRow key={inst.instructorId}>
                   <TableCell>{inst.full_name}</TableCell>
                   <TableCell>{inst.email}</TableCell>
                   <TableCell>{inst.phone_number}</TableCell>
+                  <TableCell>{inst.instituteName}</TableCell>
                   <TableCell>
                     <Switch
                       checked={inst.approved}
                       onCheckedChange={() =>
-                        handleToggle(inst.instructorid, inst.approved)
+                        handleToggle(inst.instructorId, inst.approved)
                       }
                     />
                   </TableCell>

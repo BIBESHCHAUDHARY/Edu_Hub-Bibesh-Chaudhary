@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { Computer } from "lucide-react";
-import { NavLink } from "react-router-dom";
-import { useAppSelector } from "@/redux/hooks";
+import { Computer, LogOut } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { clearAuthentication } from "@/redux/slice/authentication-slice";
 import {
   Sidebar,
   SidebarContent,
@@ -29,17 +31,27 @@ const DASHBOARD_BASE = "/dashboard";
 
 export default function DashboardSidebar() {
   const { state } = useSidebar();
-
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const userType = useAppSelector((state) => state.authentication.role);
+
+  const handleLogout = () => {
+    dispatch(clearAuthentication());
+    toast.success("Logged out successfully");
+    navigate("/login");
+  };
 
   const sidebarData = useMemo(() => {
     switch (userType) {
       case "admin":
+      case "ADMIN":
         return adminSidebar;
       case "INSTITUTE":
         return instituteSidebar;
       case "INSTRUCTOR":
         return instructorSidebar;
+      case "STUDENT":
+        return userSidebar;
       default:
         return userSidebar;
     }
@@ -105,6 +117,26 @@ export default function DashboardSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarSeparator />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <SidebarMenuButton
+                  onClick={handleLogout}
+                  className="cursor-pointer text-muted-foreground hover:text-destructive"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {state === "expanded" && (
+                    <span className="text-xs font-medium">Logout</span>
+                  )}
+                </SidebarMenuButton>
+              </TooltipTrigger>
+              {state === "collapsed" && (
+                <TooltipContent side="right">Logout</TooltipContent>
+              )}
+            </Tooltip>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );

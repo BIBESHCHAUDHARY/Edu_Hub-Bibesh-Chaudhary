@@ -135,10 +135,15 @@ export async function login(req, res) {
                 return res.status(403).json({ message: "Institute profile not found" });
             }
             specificId = instRes.rows[0].institute_id;
+            extraData = { instituteId: specificId };
         }
+        else if (user.role === "ADMIN") {
+            extraData = {};
+        }
+        const normalizedRole = user.role === "ADMIN" ? "admin" : user.role;
         const tokenPayload = {
             userId: user.id,
-            role: user.role,
+            role: normalizedRole,
             specificId,
             ...extraData,
         };
@@ -150,7 +155,7 @@ export async function login(req, res) {
                 specificId,
                 fullName: user.full_name,
                 email: user.email,
-                role: user.role,
+                role: normalizedRole,
                 ...extraData,
             },
         });

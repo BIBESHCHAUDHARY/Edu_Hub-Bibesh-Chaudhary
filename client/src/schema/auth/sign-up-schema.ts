@@ -149,3 +149,13 @@ export const instituteFormSchema = z.object({
 });
 
 export type InstituteFormValues = z.infer<typeof instituteFormSchema>;
+
+export const courseFormSchema = z.object({
+  title: z.string().min(3, "Course title must be at least 3 characters"),
+  description: z.string().optional(),
+  duration_hours: z.string().optional(),
+  price: z.string().optional(),
+  max_students: z.string().optional(),
+});
+
+export type CourseFormValues = z.infer<typeof courseFormSchema>;

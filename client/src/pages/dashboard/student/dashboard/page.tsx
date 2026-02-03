@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,79 +13,105 @@ import {
   MessageSquare,
   Bell
 } from "lucide-react";
+import { api } from "@/lib/api";
+
+interface StudentAnalytics {
+  coursesEnrolled: number;
+  coursesCompleted: number;
+  hoursLearned: number;
+  certificatesEarned: number;
+  enrolledCourses: Array<{
+    id: number;
+    title: string;
+    instructor: string;
+    progress: number;
+    rating: number;
+    enrolledAt: string;
+  }>;
+  upcomingDeadlines: Array<{
+    course: string;
+    task: string;
+    dueDate: string;
+  }>;
+  achievements: Array<{
+    title: string;
+    date: string;
+    type: string;
+  }>;
+}
 
 const StudentDashboardPage = () => {
-  // Mock data - in a real app, this would come from API
-  const enrolledCourses = [
-    {
-      id: 1,
-      title: "Advanced React Development",
-      instructor: "Dr. Sarah Johnson",
-      progress: 75,
-      totalLessons: 24,
-      completedLessons: 18,
-      rating: 4.8,
-      nextLesson: "State Management with Redux",
-      image: "/course-react.jpg"
-    },
-    {
-      id: 2,
-      title: "Data Science Fundamentals",
-      instructor: "Prof. Michael Chen",
-      progress: 45,
-      totalLessons: 32,
-      completedLessons: 14,
-      rating: 4.9,
-      nextLesson: "Introduction to Machine Learning",
-      image: "/course-data.jpg"
-    },
-    {
-      id: 3,
-      title: "UI/UX Design Principles",
-      instructor: "Emma Rodriguez",
-      progress: 90,
-      totalLessons: 20,
-      completedLessons: 18,
-      rating: 4.7,
-      nextLesson: "Final Project Review",
-      image: "/course-design.jpg"
-    }
-  ];
+  const [analytics, setAnalytics] = useState<StudentAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const upcomingDeadlines = [
-    { course: "Advanced React", task: "Assignment 3", dueDate: "Tomorrow", priority: "high" },
-    { course: "Data Science", task: "Quiz 2", dueDate: "In 3 days", priority: "medium" },
-    { course: "UI/UX Design", task: "Project Submission", dueDate: "In 1 week", priority: "low" },
-  ];
+  useEffect(() => {
+    api.get("/analytics/student")
+      .then((res) => setAnalytics(res.data))
+      .catch((err) => {
+        console.error(err);
+        setAnalytics(null);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
-  const achievements = [
-    { title: "First Course Completed", description: "Completed your first course!", date: "2 weeks ago", icon: Trophy },
-    { title: "Week Streak", description: "7 days learning streak", date: "1 week ago", icon: Star },
-    { title: "Top Performer", description: "Scored 95% in React quiz", date: "3 days ago", icon: CheckCircle },
-  ];
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Failed to load dashboard data</p>
+      </div>
+    );
+  }
+
+  const enrolledCourses = analytics.enrolledCourses.map(course => ({
+    id: course.id,
+    title: course.title,
+    instructor: course.instructor || "Unknown Instructor",
+    progress: course.progress,
+    totalLessons: 20, // Mock data since we don't have this in analytics
+    completedLessons: Math.round(course.progress * 20 / 100), // Estimate
+    rating: course.rating,
+    nextLesson: "Continue Learning", // Mock data
+    image: "/course-placeholder.jpg"
+  }));
+
+  const upcomingDeadlines = analytics.upcomingDeadlines;
+  const achievements = analytics.achievements.map(achievement => ({
+    title: achievement.title,
+    description: achievement.title, // Using title as description
+    date: achievement.date,
+    icon: achievement.type === 'course_completed' ? Trophy : Star
+  }));
 
   const stats = [
     {
       title: "Courses Enrolled",
-      value: "8",
+      value: analytics.coursesEnrolled.toString(),
       icon: BookOpen,
       color: "text-blue-600"
     },
     {
       title: "Courses Completed",
-      value: "3",
+      value: analytics.coursesCompleted.toString(),
       icon: CheckCircle,
       color: "text-green-600"
     },
     {
       title: "Hours Learned",
-      value: "47",
+      value: analytics.hoursLearned.toString(),
       icon: Clock,
       color: "text-purple-600"
     },
     {
       title: "Certificates Earned",
-      value: "3",
+      value: analytics.certificatesEarned.toString(),
       icon: Trophy,
       color: "text-yellow-600"
     }
@@ -178,11 +205,7 @@ const StudentDashboardPage = () => {
                 <div key={index} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-medium">{deadline.course}</h4>
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      deadline.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      deadline.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
+                    <span className="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-800">
                       {deadline.dueDate}
                     </span>
                   </div>

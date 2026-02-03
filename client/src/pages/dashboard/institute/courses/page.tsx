@@ -1,0 +1,129 @@
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { PlusIcon } from "lucide-react";
+import AddCourseForm from "./components/add-course-form";
+
+interface Course {
+  id: number;
+  title: string;
+  description?: string;
+  price?: number;
+  duration_hours?: number;
+  max_students?: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export default function InstituteCoursesPage() {
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const fetchCourses = async () => {
+    try {
+      const response = await api.get("/course/list");
+      setCourses(response.data.courses || []);
+    } catch (error) {
+      console.error("Failed to fetch courses:", error);
+      setCourses([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCourses();
+  }, []);
+
+  const handleCourseCreated = () => {
+    setIsSheetOpen(false);
+    fetchCourses(); // Refresh the courses list
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-semibold">Courses</h1>
+          <p className="text-muted-foreground">Manage your institute's courses</p>
+        </div>
+        <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+          <SheetTrigger asChild>
+            <Button>
+              <PlusIcon className="mr-2 h-4 w-4" />
+              Add Course
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-full sm:max-w-lg">
+            <SheetHeader>
+              <SheetTitle>Add New Course</SheetTitle>
+            </SheetHeader>
+            <div className="mt-6">
+              <AddCourseForm
+                onSuccess={handleCourseCreated}
+                onCancel={() => setIsSheetOpen(false)}
+              />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      {loading ? (
+        <p>Loading courses...</p>
+      ) : courses.length === 0 ? (
+        <div className="text-center py-12">
+          <p className="text-muted-foreground text-lg">No courses yet.</p>
+          <p className="text-sm text-muted-foreground mt-2">Start by adding your first course.</p>
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {courses.map((course) => (
+            <Card key={course.id} className="hover:shadow-md transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-start">
+                  <h3 className="font-semibold text-lg leading-tight">{course.title}</h3>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      course.is_active
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {course.is_active ? "Active" : "Inactive"}
+                  </span>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {course.description && (
+                  <p className="text-sm text-muted-foreground line-clamp-2">
+                    {course.description}
+                  </p>
+                )}
+                <div className="flex justify-between text-sm">
+                  <span className="font-medium">Price:</span>
+                  <span>NPR {course.price ?? 0}</span>
+                </div>
+                {course.duration_hours && (
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">Duration:</span>
+                    <span>{course.duration_hours} hours</span>
+                  </div>
+                )}
+                {course.max_students && (
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">Max Students:</span>
+                    <span>{course.max_students}</span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

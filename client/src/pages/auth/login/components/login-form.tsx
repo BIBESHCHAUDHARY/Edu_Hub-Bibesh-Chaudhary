@@ -47,7 +47,9 @@ const LoginForm = () => {
   const onSubmit = async (data: LoginFormValues) => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:3000/api/auth/login", {
+      const apiUrl =
+        import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+      const res = await fetch(`${apiUrl}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -56,9 +58,10 @@ const LoginForm = () => {
       });
 
       const result = await res.json();
+      const message = result?.message ?? result?.error ?? "";
 
-      if (res.status === 200) {
-        toast.success("Logged in successful");
+      if (res.ok) {
+        toast.success("Logged in successfully");
 
         dispatch(setToken(result?.token));
         dispatch(setEmail(result?.user?.email));
@@ -66,22 +69,28 @@ const LoginForm = () => {
         dispatch(setUserDetails(result?.user));
         dispatch(setIsAuthenticated(true));
 
-        if (result.user.role === "STUDENT") {
+        const role = result.user.role?.toUpperCase();
+        if (role === "STUDENT") {
           navigate("/dashboard/student");
-        } else if (result.user.role === "INSTRUCTOR") {
+        } else if (role === "INSTRUCTOR") {
           navigate("/dashboard/instructor");
-        } else if (result.user.role === "INSTITUTE") {
+        } else if (role === "INSTITUTE") {
           navigate("/dashboard/institute");
-        } else if (result.user.role === "admin") {
+        } else if (role === "ADMIN") {
           navigate("/dashboard/admin");
         }
-      }
-      if (res.status === 403) {
-        toast.error("Please request for admin aprroval.");
+      } else {
+        if (res.status === 403) {
+          toast.error(message || "Please request admin approval.");
+        } else if (res.status === 401) {
+          toast.error(message || "Invalid email or password.");
+        } else {
+          toast.error(message || "Something went wrong. Please try again.");
+        }
       }
     } catch (err) {
-      console.log(err);
-      toast.error("Login Error.");
+      console.error(err);
+      toast.error("Network error. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }

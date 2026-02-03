@@ -8,6 +8,6 @@ const router = Router();
 router.post("/login", login);
 router.post("/students/signup", studentSignup);
 router.post("/instructors/signup", instructorSignup);
-router.post("/institue/signup", requireAdmin, createInstitute);
+router.post("/institute/signup", requireAdmin, createInstitute);
 export default router;
 //# sourceMappingURL=auth-routes.js.map

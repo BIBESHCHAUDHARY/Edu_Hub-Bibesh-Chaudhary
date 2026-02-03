@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,13 +16,63 @@ import {
   BarChart3,
   User
 } from "lucide-react";
+import { api } from "@/lib/api";
+
+interface InstructorAnalytics {
+  totalCourses: number;
+  totalStudents: number;
+  totalRevenue: number;
+  averageRating: number;
+  myCourses: Array<{
+    id: number;
+    title: string;
+    students: number;
+    rating: number;
+    revenue: number;
+    status: string;
+    lastUpdated: string;
+  }>;
+  recentActivity: Array<{
+    action: string;
+    time: string;
+    type: string;
+  }>;
+}
 
 const InstructorDashboardPage = () => {
-  // Mock data - in a real app, this would come from API
+  const [analytics, setAnalytics] = useState<InstructorAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("/analytics/instructor")
+      .then((res) => setAnalytics(res.data))
+      .catch((err) => {
+        console.error(err);
+        setAnalytics(null);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Failed to load dashboard data</p>
+      </div>
+    );
+  }
+
   const stats = [
     {
       title: "Total Courses",
-      value: "12",
+      value: analytics.totalCourses.toString(),
       change: "+2",
       trend: "up",
       icon: BookOpen,
@@ -29,7 +80,7 @@ const InstructorDashboardPage = () => {
     },
     {
       title: "Total Students",
-      value: "1,847",
+      value: analytics.totalStudents.toString(),
       change: "+15%",
       trend: "up",
       icon: Users,
@@ -37,7 +88,7 @@ const InstructorDashboardPage = () => {
     },
     {
       title: "Total Revenue",
-      value: "$8,432",
+      value: `NPR ${analytics.totalRevenue.toLocaleString()}`,
       change: "+12%",
       trend: "up",
       icon: DollarSign,
@@ -45,7 +96,7 @@ const InstructorDashboardPage = () => {
     },
     {
       title: "Average Rating",
-      value: "4.8",
+      value: analytics.averageRating.toFixed(1),
       change: "+0.2",
       trend: "up",
       icon: Star,
@@ -53,48 +104,8 @@ const InstructorDashboardPage = () => {
     }
   ];
 
-  const myCourses = [
-    {
-      id: 1,
-      title: "Advanced React Development",
-      students: 234,
-      rating: 4.9,
-      revenue: 3450,
-      status: "published",
-      lastUpdated: "2 days ago"
-    },
-    {
-      id: 2,
-      title: "JavaScript Fundamentals",
-      students: 456,
-      rating: 4.7,
-      revenue: 2890,
-      status: "published",
-      lastUpdated: "1 week ago"
-    },
-    {
-      id: 3,
-      title: "Node.js Backend Development",
-      students: 123,
-      rating: 4.8,
-      revenue: 1670,
-      status: "draft",
-      lastUpdated: "3 days ago"
-    }
-  ];
-
-  const recentActivity = [
-    { action: "New student enrolled in React course", time: "2 hours ago", type: "enrollment" },
-    { action: "Received 5-star review", time: "4 hours ago", type: "review" },
-    { action: "Course revenue milestone reached", time: "1 day ago", type: "revenue" },
-    { action: "Discussion post in JavaScript course", time: "2 days ago", type: "discussion" },
-  ];
-
-  const upcomingTasks = [
-    { task: "Grade React assignments", course: "Advanced React", due: "Today", priority: "high" },
-    { task: "Respond to student questions", course: "JavaScript Fundamentals", due: "Tomorrow", priority: "medium" },
-    { task: "Update course content", course: "Node.js Backend", due: "In 3 days", priority: "low" },
-  ];
+  const myCourses = analytics.myCourses;
+  const recentActivity = analytics.recentActivity;
 
   return (
     <div className="space-y-6">
@@ -111,7 +122,7 @@ const InstructorDashboardPage = () => {
             <User className="h-4 w-4 mr-2" />
             My Profile
           </Button>
-          <Button>
+          <Button onClick={() => window.location.href = '/dashboard/instructor/courses'}>
             <Plus className="h-4 w-4 mr-2" />
             Create Course
           </Button>
@@ -217,32 +228,8 @@ const InstructorDashboardPage = () => {
         </Card>
       </div>
 
-      {/* Tasks & Quick Actions */}
+      {/* Quick Actions */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Upcoming Tasks</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {upcomingTasks.map((task, index) => (
-                <div key={index} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium">{task.task}</h4>
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      task.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {task.due}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{task.course}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>

@@ -1,20 +1,47 @@
 import { Router } from "express";
 import { requireInstitute } from "../middlewares/require-institute.js";
+import { requireInstituteOrInstructor } from "../middlewares/require-institute-or-instructor.js";
+import { requireAuth } from "../middlewares/require-auth.js";
 import {
+  discoverCourses,
+  getCourseById,
   createCourse,
   listCourses,
   updateCourse,
-  deleteCourse
+  deleteCourse,
+  addCourseContent,
+  listCourseContent,
+  updateCourseContent,
+  deleteCourseContent,
+  addCategoryToCourse,
+  removeCategoryFromCourse,
 } from "../controllers/course-controller.js";
 
 const router = Router();
 
-// All course routes require institute authentication
-router.use(requireInstitute);
+// Public routes (specific paths first to avoid :courseId matching)
+router.get("/discover", discoverCourses);
 
-router.post("/create", createCourse);
-router.get("/list", listCourses);
-router.put("/update/:courseId", updateCourse);
-router.delete("/delete/:courseId", deleteCourse);
+// Institute and Instructor routes (require authentication)
+router.post("/create", requireInstituteOrInstructor, createCourse);
+router.get("/list", requireInstituteOrInstructor, listCourses);
+router.put("/update/:courseId", requireInstituteOrInstructor, updateCourse);
+router.delete("/delete/:courseId", requireInstituteOrInstructor, deleteCourse);
+
+// Public course detail & content (generic :courseId routes last)
+router.get("/:courseId", getCourseById);
+router.get("/:courseId/content", listCourseContent);
+
+// Institute (auth required)
+router.post("/create", requireInstitute, createCourse);
+router.put("/update/:courseId", requireInstitute, updateCourse);
+router.delete("/delete/:courseId", requireInstitute, deleteCourse);
+
+router.post("/:courseId/content", requireAuth, addCourseContent);
+router.put("/:courseId/content/:contentId", requireAuth, updateCourseContent);
+router.delete("/:courseId/content/:contentId", requireAuth, deleteCourseContent);
+
+router.post("/:courseId/categories", requireInstitute, addCategoryToCourse);
+router.delete("/:courseId/categories/:categoryId", requireInstitute, removeCategoryFromCourse);
 
 export default router;

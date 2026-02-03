@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,13 +14,60 @@ import {
   Star,
   Calendar
 } from "lucide-react";
+import { api } from "@/lib/api";
+
+interface InstituteAnalytics {
+  totalRevenue: number;
+  totalEnrollments: number;
+  totalCourses: number;
+  totalInstructors: number;
+  recentEnrollments: Array<{
+    student: string;
+    course: string;
+    time: string;
+  }>;
+  topCourses: Array<{
+    name: string;
+    students: number;
+    rating: number;
+    revenue: number;
+  }>;
+}
 
 const InstituteDashboardPage = () => {
-  // Mock data - in a real app, this would come from API
+  const [analytics, setAnalytics] = useState<InstituteAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("/analytics/institute")
+      .then((res) => setAnalytics(res.data))
+      .catch((err) => {
+        console.error(err);
+        setAnalytics(null);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">Failed to load dashboard data</p>
+      </div>
+    );
+  }
+
   const stats = [
     {
       title: "Total Instructors",
-      value: "12",
+      value: analytics.totalInstructors.toString(),
       change: "+2",
       trend: "up",
       icon: Users,
@@ -27,7 +75,7 @@ const InstituteDashboardPage = () => {
     },
     {
       title: "Active Courses",
-      value: "24",
+      value: analytics.totalCourses.toString(),
       change: "+5",
       trend: "up",
       icon: BookOpen,
@@ -35,7 +83,7 @@ const InstituteDashboardPage = () => {
     },
     {
       title: "Total Students",
-      value: "1,234",
+      value: analytics.totalEnrollments.toString(),
       change: "+18%",
       trend: "up",
       icon: UserCheck,
@@ -43,7 +91,7 @@ const InstituteDashboardPage = () => {
     },
     {
       title: "Monthly Revenue",
-      value: "$12,345",
+      value: `NPR ${analytics.totalRevenue.toLocaleString()}`,
       change: "+12%",
       trend: "up",
       icon: DollarSign,
@@ -51,18 +99,8 @@ const InstituteDashboardPage = () => {
     }
   ];
 
-  const topCourses = [
-    { name: "Advanced React Development", students: 156, rating: 4.8, revenue: 2340 },
-    { name: "Data Science Fundamentals", students: 143, rating: 4.9, revenue: 2150 },
-    { name: "UI/UX Design Principles", students: 98, rating: 4.7, revenue: 1470 },
-  ];
-
-  const recentEnrollments = [
-    { student: "John Doe", course: "React Development", time: "2 hours ago" },
-    { student: "Jane Smith", course: "Data Science", time: "4 hours ago" },
-    { student: "Mike Johnson", course: "UI/UX Design", time: "6 hours ago" },
-    { student: "Sarah Wilson", course: "React Development", time: "1 day ago" },
-  ];
+  const topCourses = analytics.topCourses;
+  const recentEnrollments = analytics.recentEnrollments;
 
   return (
     <div className="space-y-6">
@@ -121,19 +159,35 @@ const InstituteDashboardPage = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <Button className="h-20 flex-col gap-2" variant="outline">
+              <Button
+                className="h-20 flex-col gap-2"
+                variant="outline"
+                onClick={() => window.location.href = '/dashboard/institute/instructors'}
+              >
                 <Plus className="h-6 w-6" />
                 Add New Instructor
               </Button>
-              <Button className="h-20 flex-col gap-2" variant="outline">
+              <Button
+                className="h-20 flex-col gap-2"
+                variant="outline"
+                onClick={() => window.location.href = '/dashboard/institute/courses'}
+              >
                 <BookOpen className="h-6 w-6" />
-                Create Course
+                Manage Courses
               </Button>
-              <Button className="h-20 flex-col gap-2" variant="outline">
-                <Users className="h-6 w-6" />
-                Manage Students
+              <Button
+                className="h-20 flex-col gap-2"
+                variant="outline"
+                onClick={() => window.location.href = '/dashboard/institute/analytics'}
+              >
+                <Eye className="h-6 w-6" />
+                View Analytics
               </Button>
-              <Button className="h-20 flex-col gap-2" variant="outline">
+              <Button
+                className="h-20 flex-col gap-2"
+                variant="outline"
+                onClick={() => window.location.href = '/dashboard/institute/revenue'}
+              >
                 <DollarSign className="h-6 w-6" />
                 View Revenue
               </Button>

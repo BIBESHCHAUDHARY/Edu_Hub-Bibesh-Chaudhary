@@ -17,12 +17,13 @@ export function requireAdmin(req, res, next) {
         if (!decoded.userId || !decoded.role) {
             return res.status(401).json({ message: "Invalid token payload" });
         }
-        if (decoded.role !== "admin") {
+        const role = decoded.role;
+        if (role !== "admin" && role !== "ADMIN") {
             return res.status(403).json({ message: "Access denied" });
         }
         req.user = {
             userId: decoded.userId,
-            role: decoded.role,
+            role: "admin",
         };
         next();
     }

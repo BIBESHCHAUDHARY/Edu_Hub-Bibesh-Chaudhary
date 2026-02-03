@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useAppSelector } from "@/redux/hooks";
+import { api } from "@/lib/api";
 
 interface Institute {
   id: string;
@@ -25,22 +24,13 @@ const InstituteListPage = () => {
   const [institutes, setInstitutes] = useState<Institute[]>([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { token } = useAppSelector((state) => state.authentication);
 
   useEffect(() => {
     const fetchInstitutes = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(
-          "http://localhost:3000/api/institute/list",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        setInstitutes(res.data.institutes);
+        const res = await api.get("/institute/list");
+        setInstitutes(res.data.institutes ?? []);
       } catch (error) {
         console.error(error);
       } finally {
@@ -49,7 +39,7 @@ const InstituteListPage = () => {
     };
 
     fetchInstitutes();
-  }, [token]);
+  }, []);
 
   return (
     <div className="space-y-4">

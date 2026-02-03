@@ -23,6 +23,8 @@ export function requireInstitute(req, res, next) {
         req.user = {
             userId: decoded.userId,
             role: decoded.role,
+            ...(decoded.specificId != null && { specificId: decoded.specificId }),
+            ...(decoded.instituteId != null && { instituteId: decoded.instituteId }),
         };
         next();
     }

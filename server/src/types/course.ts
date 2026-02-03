@@ -1,11 +1,14 @@
 export interface Course {
   id: number;
   institute_id: number;
+  instructor_id?: number;
   title: string;
+  slug?: string;
   description?: string;
   duration_hours?: number;
   price?: number;
   max_students?: number;
+  thumbnail_url?: string;
   is_active: boolean;
   created_at: Date;
   updated_at: Date;
@@ -17,6 +20,8 @@ export interface CreateCourseBody {
   duration_hours?: number;
   price?: number;
   max_students?: number;
+  instructor_id?: number;
+  thumbnail_url?: string;
 }
 
 export interface UpdateCourseBody {
@@ -26,4 +31,15 @@ export interface UpdateCourseBody {
   price?: number;
   max_students?: number;
   is_active?: boolean;
+  instructor_id?: number;
+  thumbnail_url?: string;
+}
+
+export interface CourseContentBody {
+  title: string;
+  content_type: string;
+  file_path?: string;
+  url?: string;
+  sort_order?: number;
+  duration_seconds?: number;
 }

@@ -11,6 +11,8 @@ if (!JWT_SECRET) {
 interface MyJwtPayload extends JwtPayload {
   userId: string;
   role: string;
+  specificId?: number;
+  instituteId?: number;
 }
 
 export function requireInstitute(
@@ -47,6 +49,8 @@ export function requireInstitute(
     req.user = {
       userId: decoded.userId,
       role: decoded.role,
+      ...(decoded.specificId != null && { specificId: decoded.specificId }),
+      ...(decoded.instituteId != null && { instituteId: decoded.instituteId }),
     };
 
     next();
