@@ -236,6 +236,18 @@ export async function initializeDatabase() {
         UNIQUE(enrollment_id, content_id)
       );
     `);
+        // Add instructor_id column to courses table if it doesn't exist (migration)
+        const columnExists = await client.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name='courses' AND column_name='instructor_id';
+    `);
+        if (columnExists.rows.length === 0) {
+            await client.query(`
+        ALTER TABLE courses 
+        ADD COLUMN instructor_id INT REFERENCES instructors(id) ON DELETE SET NULL;
+      `);
+        }
         await client.query(`
       CREATE INDEX IF NOT EXISTS idx_courses_institute ON courses(institute_id);
       CREATE INDEX IF NOT EXISTS idx_courses_instructor ON courses(instructor_id);

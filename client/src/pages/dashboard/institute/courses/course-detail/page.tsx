@@ -41,14 +41,14 @@ export default function InstituteCourseDetailPage() {
     "http://localhost:3000/api";
   const baseUrl = apiBase.replace("/api", "") || "http://localhost:3000";
 
-  const fetchCourse = () => {
+  const fetchCourse = () => { 
     if (!courseId) return;
     api
       .get(`/course/${courseId}`)
       .then((r) => setCourse(r.data.course))
       .catch(() => setCourse(null));
   };
-  const fetchContent = () => {
+  const fetchContent = () => { 
     if (!courseId) return;
     api
       .get(`/course/${courseId}/content`)
@@ -58,7 +58,7 @@ export default function InstituteCourseDetailPage() {
 
   useEffect(() => {
     if (!courseId) return;
-    Promise.all([
+    Promise.all([ //Load both course info and content together
       api.get(`/course/${courseId}`),
       api.get(`/course/${courseId}/content`),
     ])
@@ -70,7 +70,8 @@ export default function InstituteCourseDetailPage() {
       .finally(() => setLoading(false));
   }, [courseId]);
 
-  const handleAddContent = (e: React.FormEvent) => {
+// Title is required
+  const handleAddContent = (e: React.FormEvent) => { 
     e.preventDefault();
     if (!courseId) return;
     if (!form.title.trim()) {
@@ -82,8 +83,10 @@ export default function InstituteCourseDetailPage() {
       return;
     }
     setAdding(true);
+    //yeti file upload ho bhaney
     if (form.file) {
       const fd = new FormData();
+      //backend ley chaiyeko form data ma halyo
       fd.append("title", form.title.trim());
       fd.append("content_type", form.content_type);
       fd.append("sort_order", form.sort_order);

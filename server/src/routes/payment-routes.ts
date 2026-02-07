@@ -8,7 +8,6 @@ import {
   confirmKhaltiPayment,
   initiateEsewaPayment,
   confirmEsewaPayment,
-  listPaymentsByStudent,
   listAllPayments,
   revenueByInstitute,
 } from "../controllers/payment-controller.js";
@@ -20,7 +19,7 @@ router.post("/khalti/initiate", requireStudent, initiateKhaltiPayment);
 router.post("/khalti/confirm", requireStudent, confirmKhaltiPayment);
 router.post("/esewa/initiate", requireStudent, initiateEsewaPayment);
 router.post("/esewa/confirm", requireStudent, confirmEsewaPayment);
-router.get("/my", requireStudent, listPaymentsByStudent);
+// router.get("/my", requireStudent, listPaymentsByStudent);
 router.get("/admin/all", requireAdmin, listAllPayments);
 router.get("/institute/revenue", requireInstitute, revenueByInstitute);
 

@@ -21,7 +21,7 @@ export const createPost = async (req: Request, res: Response) => {
   }
 };
 
-export const listPostsByCourse = async (req: Request, res: Response) => {
+export const listPostsByCourse = async (req: Request, res: Response) => { //kun course ko sabai discusston nikalney
   const { courseId } = req.params;
   try {
     const { rows } = await pool.query(
@@ -38,22 +38,22 @@ export const listPostsByCourse = async (req: Request, res: Response) => {
   }
 };
 
-export const replyToPost = async (req: Request, res: Response) => {
-  if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-  const { courseId } = req.params;
-  const { content, parent_id } = req.body;
-  if (!content || !parent_id) return res.status(400).json({ message: "content and parent_id required" });
+// export const replyToPost = async (req: Request, res: Response) => {
+//   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+//   const { courseId } = req.params;
+//   const { content, parent_id } = req.body;
+//   if (!content || !parent_id) return res.status(400).json({ message: "content and parent_id required" });
 
-  try {
-    const { rows } = await pool.query(
-      `INSERT INTO discussion_posts (course_id, user_id, parent_id, content)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, course_id, user_id, parent_id, content, created_at`,
-      [courseId, req.user.userId, parent_id, content]
-    );
-    res.status(201).json({ post: rows[0] });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
+//   try {
+//     const { rows } = await pool.query(
+//       `INSERT INTO discussion_posts (course_id, user_id, parent_id, content)
+//        VALUES ($1, $2, $3, $4)
+//        RETURNING id, course_id, user_id, parent_id, content, created_at`,
+//       [courseId, req.user.userId, parent_id, content]
+//     );
+//     res.status(201).json({ post: rows[0] });
+//   } catch (err) {
+//     console.error(err);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// };

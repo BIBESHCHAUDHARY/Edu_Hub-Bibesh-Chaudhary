@@ -9,14 +9,14 @@ import {
   createCourse,
   listCourses,
   updateCourse,
-  deleteCourse,
+  // deleteCourse,
   addCourseContent,
   addCourseContentUpload,
   listCourseContent,
   updateCourseContent,
-  deleteCourseContent,
-  addCategoryToCourse,
-  removeCategoryFromCourse,
+  // deleteCourseContent,
+  // addCategoryToCourse,
+  // removeCategoryFromCourse,
 } from "../controllers/course-controller.js";
 
 const router = Router();
@@ -28,7 +28,7 @@ router.get("/discover", discoverCourses);
 router.post("/create", requireInstituteOrInstructor, createCourse);
 router.get("/list", requireInstituteOrInstructor, listCourses);
 router.put("/update/:courseId", requireInstituteOrInstructor, updateCourse);
-router.delete("/delete/:courseId", requireInstituteOrInstructor, deleteCourse);
+router.delete("/delete/:courseId", requireInstituteOrInstructor);
 
 // Public course detail & content (generic :courseId routes last)
 router.get("/:courseId", getCourseById);
@@ -37,7 +37,7 @@ router.get("/:courseId/content", listCourseContent);
 // Institute (auth required)
 router.post("/create", requireInstitute, createCourse);
 router.put("/update/:courseId", requireInstitute, updateCourse);
-router.delete("/delete/:courseId", requireInstitute, deleteCourse);
+router.delete("/delete/:courseId", requireInstitute);
 
 router.post("/:courseId/content", requireAuth, addCourseContent);
 router.post(
@@ -50,14 +50,14 @@ router.put("/:courseId/content/:contentId", requireAuth, updateCourseContent);
 router.delete(
   "/:courseId/content/:contentId",
   requireAuth,
-  deleteCourseContent
+  
 );
 
-router.post("/:courseId/categories", requireInstitute, addCategoryToCourse);
+router.post("/:courseId/categories", requireInstitute, );
 router.delete(
   "/:courseId/categories/:categoryId",
   requireInstitute,
-  removeCategoryFromCourse
+  
 );
 
 export default router;

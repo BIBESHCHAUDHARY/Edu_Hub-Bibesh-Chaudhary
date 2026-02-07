@@ -8,15 +8,15 @@ const KHALTI_BASE =
   process.env.KHALTI_BASE_URL || "https://dev.khalti.com/api/v2";
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 
-const ESEWA_SECRET = process.env.ESEWA_SECRET_KEY;
-const ESEWA_PRODUCT_CODE = process.env.ESEWA_PRODUCT_CODE || "EPAYTEST";
-const ESEWA_FORM_URL =
+const ESEWA_SECRET = process.env.ESEWA_SECRET_KEY; // esewa secret key test garxa
+const ESEWA_PRODUCT_CODE = process.env.ESEWA_PRODUCT_CODE || "EPAYTEST"; // esewa product code test garxa
+const ESEWA_FORM_URL = // esewa form url test garxa
   process.env.ESEWA_FORM_URL ||
   "https://rc-epay.esewa.com.np/api/epay/main/v2/form";
 // Status API: uat can be unreachable (ENOTFOUND); rc-epay is same test env as form
 const ESEWA_STATUS_URL =
   process.env.ESEWA_STATUS_URL ||
-  "https://rc-epay.esewa.com.np/api/epay/transaction/status";
+  "https://rc-epay.esewa.com.np/api/epay/transaction/status"; //esewa verify garney api url
 
 export const createPayment = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
@@ -41,6 +41,7 @@ export const createPayment = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "course_id or bundle_id required" });
 
   try {
+    // payments ma record रrakhxa metadata object भए JSON stringify गरेर राख्छ
     const { rows } = await pool.query(
       `INSERT INTO payments (student_id, course_id, bundle_id, amount, provider, provider_payment_id, status, metadata)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -63,19 +64,19 @@ export const createPayment = async (req: Request, res: Response) => {
   }
 };
 
-/** Initiate Khalti ePayment: returns payment_url for redirect. Amount in paisa. */
+/** yo endpoint lai pathara paymenturl+pidx frontend redirect garna sakixa */
 export const initiateKhaltiPayment = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const studentId = req.user.specificId;
   const { course_id } = req.body;
   if (!course_id)
     return res.status(400).json({ message: "course_id required" });
-  if (!KHALTI_SECRET)
+  if (!KHALTI_SECRET) //secret xaena bhaney khalti configured xaena
     return res.status(503).json({ message: "Khalti is not configured" });
 
   try {
     const { rows: courseRows } = await pool.query(
-      "SELECT id, title, price FROM courses WHERE id = $1 AND is_active = TRUE",
+      "SELECT id, title, price FROM courses WHERE id = $1 AND is_active = TRUE", //course price nikalney
       [course_id]
     );
     if (courseRows.length === 0)
@@ -90,7 +91,7 @@ export const initiateKhaltiPayment = async (req: Request, res: Response) => {
     if (amountPaisa < 1000)
       return res.status(400).json({ message: "Khalti minimum is NPR 10" });
 
-    const purchaseOrderId = `edu_course_${course_id}_${studentId}_${Date.now()}`;
+    const purchaseOrderId = `edu_course_${course_id}_${studentId}_${Date.now()}`; //unique purchase id banayo ani khalti payment paxi yahi return_url ma redirect hunxa
     const returnUrl = `${CLIENT_URL}/dashboard/student/payment/return`;
     const websiteUrl = CLIENT_URL;
 
@@ -137,7 +138,7 @@ export const initiateKhaltiPayment = async (req: Request, res: Response) => {
 export const confirmKhaltiPayment = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const studentId = req.user.specificId;
-  const { pidx, course_id, amount } = req.body;
+  const { pidx, course_id, amount } = req.body; //khalti reference pidx
   if (!pidx || !course_id || amount == null)
     return res
       .status(400)
@@ -183,7 +184,7 @@ export const confirmKhaltiPayment = async (req: Request, res: Response) => {
       const { rows: payRows } = await client.query(
         `INSERT INTO payments (student_id, course_id, amount, provider, provider_payment_id, status, metadata)
          VALUES ($1, $2, $3, 'khalti', $4, 'completed', $5)
-         RETURNING id`,
+         RETURNING id`, //Payment insert safaL VAYAI enroll fail vayai bhney inconsistent huntheyo, tesley  BEGIN/COMMIT।
         [
           studentId,
           Number(course_id),
@@ -194,7 +195,7 @@ export const confirmKhaltiPayment = async (req: Request, res: Response) => {
       );
       await client.query(
         `INSERT INTO enrollments (student_id, course_id) VALUES ($1, $2) ON CONFLICT (student_id, course_id) DO NOTHING`,
-        [studentId, Number(course_id)]
+        [studentId, Number(course_id)] //Payment insert safaL VAYAI enroll fail vayai bhney inconsistent huntheyo, tesley  BEGIN/COMMIT।
       );
       await client.query("COMMIT");
       res.status(201).json({ payment: payRows[0], enrolled: true });
@@ -212,14 +213,15 @@ export const confirmKhaltiPayment = async (req: Request, res: Response) => {
 };
 
 /** eSewa HMAC-SHA256 signature: total_amount,transaction_uuid,product_code */
+// esewa signature generate garxa
 function esewaSignature(
   totalAmount: string,
   transactionUuid: string,
   productCode: string,
   secret: string
 ): string {
-  const message = `total_amount=${totalAmount},transaction_uuid=${transactionUuid},product_code=${productCode}`;
-  const hmac = crypto.createHmac("sha256", secret);
+  const message = `total_amount=${totalAmount},transaction_uuid=${transactionUuid},product_code=${productCode}`; 
+  const hmac = crypto.createHmac("sha256", secret);//yahai signature eSewa form submission ma chainxa
   hmac.update(message);
   return hmac.digest("base64");
 }
@@ -248,13 +250,16 @@ export const initiateEsewaPayment = async (req: Request, res: Response) => {
         .status(400)
         .json({ message: "Course is free; enroll directly" });
 
+     //transaction uuid
     const transactionUuid = `edu-course-${course_id}-${studentId}-${Date.now()}`;
+    //Amount + signature
     const totalAmount = String(Number(priceNPR.toFixed(2)));
     const taxAmount = "0";
     const productServiceCharge = "0";
     const productDeliveryCharge = "0";
     const amount = totalAmount;
     // Don't add ?provider=esewa — eSewa appends ?data=..., which would make URL ?provider=esewa?data=... (broken)
+    //success/failure urls
     const successUrl = `${CLIENT_URL}/dashboard/student/payment/return`;
     const failureUrl = `${CLIENT_URL}/dashboard/student/payment/return?failed=1`;
     const signedFieldNames = "total_amount,transaction_uuid,product_code";
@@ -300,12 +305,12 @@ export const confirmEsewaPayment = async (req: Request, res: Response) => {
   if (!ESEWA_SECRET)
     return res.status(503).json({ message: "eSewa is not configured" });
 
-  const statusUrl = new URL(ESEWA_STATUS_URL);
+  const statusUrl = new URL(ESEWA_STATUS_URL); 
   statusUrl.searchParams.set("product_code", ESEWA_PRODUCT_CODE);
   statusUrl.searchParams.set("total_amount", String(total_amount));
   statusUrl.searchParams.set("transaction_uuid", transaction_uuid);
 
-  type Lookup = {
+  type Lookup = { 
     status?: string;
     totalAmount?: number;
     total_amount?: number;
@@ -315,7 +320,7 @@ export const confirmEsewaPayment = async (req: Request, res: Response) => {
   };
 
   let lookup: Lookup;
-  let statusRes: Awaited<ReturnType<typeof fetch>>;
+  let statusRes: Awaited<ReturnType<typeof fetch>>; //lookup.status COMPLETE hunu parxa
   try {
     statusRes = await fetch(statusUrl.toString());
     lookup = (await statusRes.json()) as unknown as Lookup;
@@ -399,28 +404,28 @@ export const confirmEsewaPayment = async (req: Request, res: Response) => {
   }
 };
 
-export const listPaymentsByStudent = async (req: Request, res: Response) => {
-  if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-  const studentId = req.user.specificId;
-  if (!studentId)
-    return res.status(403).json({ message: "Student profile not found" });
+// export const listPaymentsByStudent = async (req: Request, res: Response) => { //student ko payment history
+//   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+//   const studentId = req.user.specificId;
+//   if (!studentId)
+//     return res.status(403).json({ message: "Student profile not found" });
 
-  try {
-    const { rows } = await pool.query(
-      `SELECT p.id, p.course_id, p.bundle_id, p.amount, p.provider, p.status, p.created_at, c.title AS course_title
-       FROM payments p
-       LEFT JOIN courses c ON p.course_id = c.id
-       WHERE p.student_id = $1 ORDER BY p.created_at DESC`,
-      [studentId]
-    );
-    res.json({ payments: rows });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
+//   try {
+//     const { rows } = await pool.query(
+//       `SELECT p.id, p.course_id, p.bundle_id, p.amount, p.provider, p.status, p.created_at, c.title AS course_title
+//        FROM payments p
+//        LEFT JOIN courses c ON p.course_id = c.id
+//        WHERE p.student_id = $1 ORDER BY p.created_at DESC`,
+//       [studentId]
+//     );
+//     res.json({ payments: rows });
+//   } catch (err) {
+//     console.error(err);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// };
 
-export const listAllPayments = async (req: Request, res: Response) => {
+export const listAllPayments = async (req: Request, res: Response) => { //admin only
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   if (req.user.role !== "admin")
     return res.status(403).json({ message: "Access denied" });
@@ -441,7 +446,7 @@ export const listAllPayments = async (req: Request, res: Response) => {
   }
 };
 
-export const revenueByInstitute = async (req: Request, res: Response) => {
+export const revenueByInstitute = async (req: Request, res: Response) => { //institute revenue + list
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
   const instituteId = req.user.instituteId ?? req.user.specificId;
   if (!instituteId)

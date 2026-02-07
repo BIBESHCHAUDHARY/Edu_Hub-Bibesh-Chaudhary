@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api } from "@/lib/api";
+import { api } from "@/lib/api"; //get post
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
 
 export default function StudentCourseDetailPage() {
-  const { courseId } = useParams();
-  const [course, setCourse] = useState<Record<string, unknown> | null>(null);
+  const { courseId } = useParams(); //course id bata nikalxa
+  const [course, setCourse] = useState<Record<string, unknown> | null>(null); //course detail object rakhinxa (title, description, price, institute_name, etc.
   const [content, setContent] = useState<
-    Array<{
+    Array<{  //kasto state ho haru xa
       id: number;
       title: string;
       content_type: string;
@@ -31,7 +31,8 @@ export default function StudentCourseDetailPage() {
 
   useEffect(() => {
     if (!courseId) return;
-    Promise.all([
+    //k k fetch hunxa
+    Promise.all([ 
       api.get(`/course/${courseId}`),
       api
         .get(`/course/${courseId}/content`)
@@ -43,13 +44,14 @@ export default function StudentCourseDetailPage() {
         .get(`/enrollment/check/${courseId}`)
         .catch(() => ({ data: { enrolled: false } })),
     ])
-      .then(([courseRes, contentRes, reviewRes, enrollRes]) => {
-        setCourse(courseRes.data.course);
+      .then(([courseRes, contentRes, reviewRes, enrollRes]) => { 
+        setCourse(courseRes.data.course); //responce all
         setContent(contentRes.data.content || []);
         setReviews(reviewRes.data.reviews || []);
+        // yeti enrool xa bhnaey progess data leyxa
         const isEnrolled = Boolean(enrollRes.data?.enrolled);
-        setEnrolled(isEnrolled);
-        if (isEnrolled) {
+        setEnrolled(isEnrolled); 
+        if (isEnrolled) { 
           return api
             .get(`/enrollment/course/${courseId}/progress`)
             .then((r) => setProgress(r.data));
@@ -59,14 +61,14 @@ export default function StudentCourseDetailPage() {
       .finally(() => setLoading(false));
   }, [courseId]);
 
-  const price = Number(course?.price ?? 0);
-  const isPaidCourse = price > 0;
+  const price = Number(course?.price ?? 0); //price = 0 vayai free course
+  const isPaidCourse = price > 0; //price > 0 vayai paid course
   const [payLoading, setPayLoading] = useState<"khalti" | "esewa" | null>(null);
 
-  const handleEnroll = () => {
+  const handleEnroll = () => { 
     if (!isPaidCourse) {
       api
-        .post("/enrollment/enroll", { course_id: Number(courseId) })
+        .post("/enrollment/enroll", { course_id: Number(courseId) }) //free course vayai enrool na vayai paid ho bhaney hudaina
         .then(() => {
           toast.success("Enrolled successfully");
           setEnrolled(true);
@@ -83,10 +85,10 @@ export default function StudentCourseDetailPage() {
   const handlePayWithKhalti = () => {
     setPayLoading("khalti");
     api
-      .post("/payment/khalti/initiate", { course_id: Number(courseId) })
+      .post("/payment/khalti/initiate", { course_id: Number(courseId) }) //backend dekhi url aauxa
       .then((res) => {
         const url = res.data?.payment_url;
-        if (url) window.location.href = url;
+        if (url) window.location.href = url; //url garara redirect हुन्छ
         else {
           toast.error("Could not start payment");
           setPayLoading(null);
@@ -101,7 +103,7 @@ export default function StudentCourseDetailPage() {
   const handlePayWithEsewa = () => {
     setPayLoading("esewa");
     api
-      .post("/payment/esewa/initiate", { course_id: Number(courseId) })
+      .post("/payment/esewa/initiate", { course_id: Number(courseId) }) //backend dekhi url rw form data aauxa
       .then((res) => {
         const formUrl = res.data?.esewa_form_url;
         const formData = res.data?.form_data;
@@ -130,7 +132,7 @@ export default function StudentCourseDetailPage() {
       });
   };
 
-  if (loading || !course) return <div className="p-4">Loading...</div>;
+  if (loading || !course) return <div className="p-4">Loading...</div>; //enroll xa ke xaena progess dekhauxa,title and so
 
   const baseUrl =
     import.meta.env.VITE_API_URL?.replace("/api", "") ||
@@ -149,11 +151,11 @@ export default function StudentCourseDetailPage() {
           <p className="mt-2 text-sm">
             <strong>Institute:</strong> {course.institute_name as string}
           </p>
-          {course.instructor_name && (
+          {/* {course.instructor_name && (
             <p className="text-sm">
               <strong>Instructor:</strong> {course.instructor_name as string}
             </p>
-          )}
+          )} */}
           <p className="font-medium">NPR {Number(course.price) || 0}</p>
           {enrolled && progress && (
             <p className="text-sm text-muted-foreground">
