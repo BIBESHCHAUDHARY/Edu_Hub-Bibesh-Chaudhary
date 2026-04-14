@@ -55,11 +55,13 @@ export default function AdminPaymentsPage() {
   ).sort();
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">All Payments</h1>
-      <p className="text-muted-foreground text-sm">
-        View which student paid for which course, amount, provider, and status.
-      </p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">All Payments</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          View payments by student, course, amount, provider, and status
+        </p>
+      </div>
 
       <Card>
         <CardHeader className="pb-2">
@@ -91,62 +93,73 @@ export default function AdminPaymentsPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-muted-foreground py-8 text-center">Loading...</p>
+            <div className="flex flex-col items-center justify-center py-16 gap-4">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="text-sm text-muted-foreground">
+                Loading payments...
+              </p>
+            </div>
           ) : filtered.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center">
-              No payments found.
-            </p>
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <p className="text-sm text-muted-foreground">
+                No payments found.
+              </p>
+            </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Course</TableHead>
-                  <TableHead className="text-right">Amount (NPR)</TableHead>
-                  <TableHead>Provider</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-medium">
-                      {p.student_name || "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {p.student_email || "—"}
-                    </TableCell>
-                    <TableCell>{p.course_title || "—"}</TableCell>
-                    <TableCell className="text-right font-medium">
-                      {Number(p.amount).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="capitalize">
-                      {p.provider || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={
-                          (p.status || "").toLowerCase() === "completed"
-                            ? "text-green-600 font-medium"
-                            : (p.status || "").toLowerCase() === "failed"
-                            ? "text-destructive"
-                            : ""
-                        }
-                      >
-                        {p.status || "—"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {p.created_at
-                        ? new Date(p.created_at).toLocaleString()
-                        : "—"}
-                    </TableCell>
+            <div className="rounded-md border overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="bg-muted/50">Student</TableHead>
+                    <TableHead className="bg-muted/50">Email</TableHead>
+                    <TableHead className="bg-muted/50">Course</TableHead>
+                    <TableHead className="bg-muted/50 text-right">
+                      Amount (NPR)
+                    </TableHead>
+                    <TableHead className="bg-muted/50">Provider</TableHead>
+                    <TableHead className="bg-muted/50">Status</TableHead>
+                    <TableHead className="bg-muted/50">Date</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-medium">
+                        {p.student_name || "—"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {p.student_email || "—"}
+                      </TableCell>
+                      <TableCell>{p.course_title || "—"}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {Number(p.amount).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="capitalize">
+                        {p.provider || "—"}
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={
+                            (p.status || "").toLowerCase() === "completed"
+                              ? "text-green-600 font-medium"
+                              : (p.status || "").toLowerCase() === "failed"
+                              ? "text-destructive"
+                              : ""
+                          }
+                        >
+                          {p.status || "—"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-xs">
+                        {p.created_at
+                          ? new Date(p.created_at).toLocaleString()
+                          : "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

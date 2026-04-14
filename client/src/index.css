@@ -113,12 +113,40 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Custom scrollbar - subtle and consistent */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    font-family: "poppins", sans-serif;
-    @apply bg-background text-foreground;
+  html {
+    scroll-behavior: smooth;
   }
+  body {
+    font-family: "Poppins", "Segoe UI", system-ui, sans-serif;
+    @apply bg-background text-foreground antialiased min-h-screen;
+  }
+  /* Refined selection */
+  ::selection {
+    @apply bg-primary/20 text-foreground;
+  }
+}
+
+/* Page content container - use for dashboard pages */
+.page-container {
+  @apply max-w-6xl mx-auto w-full;
 }

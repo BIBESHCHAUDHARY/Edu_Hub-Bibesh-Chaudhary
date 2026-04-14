@@ -6,6 +6,7 @@ export const adminAnalytics = async (req, res) => {
         return res.status(403).json({ message: "Access denied" });
     try {
         const revenue = await pool.query("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'completed'");
+        const subscriptionRevenue = await pool.query("SELECT COALESCE(SUM(amount), 0) AS total FROM subscription_payments WHERE status = 'completed'");
         const students = await pool.query("SELECT COUNT(*) AS count FROM students");
         const instructors = await pool.query("SELECT COUNT(*) AS count FROM instructors");
         const institutes = await pool.query("SELECT COUNT(*) AS count FROM institutes WHERE is_active = TRUE");
@@ -38,12 +39,21 @@ export const adminAnalytics = async (req, res) => {
       ORDER BY p.created_at DESC
       LIMIT 2
     `);
+        const recentSubscriptionPayments = await pool.query(`
+      SELECT 'subscription_payment' as type, CONCAT('Subscription NPR ', sp.amount, ' - ', i.name) as title, sp.created_at as time
+      FROM subscription_payments sp
+      JOIN institutes i ON i.id = sp.institute_id
+      WHERE sp.status = 'completed'
+      ORDER BY sp.created_at DESC
+      LIMIT 2
+    `);
         // Combine and sort all activities
         const allActivities = [
             ...recentInstitutes.rows,
             ...recentInstructors.rows,
             ...recentCourses.rows,
             ...recentPayments.rows,
+            ...recentSubscriptionPayments.rows,
         ]
             .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
             .slice(0, 8);
@@ -62,8 +72,12 @@ export const adminAnalytics = async (req, res) => {
       ORDER BY student_count DESC, course_count DESC
       LIMIT 5
     `);
+        const courseRevenue = Number(revenue.rows[0]?.total ?? 0);
+        const subRevenue = Number(subscriptionRevenue.rows[0]?.total ?? 0);
         res.json({
-            totalRevenue: Number(revenue.rows[0]?.total ?? 0),
+            totalRevenue: courseRevenue + subRevenue,
+            courseRevenue,
+            subscriptionRevenue: subRevenue,
             totalStudents: Number(students.rows[0]?.count ?? 0),
             totalInstructors: Number(instructors.rows[0]?.count ?? 0),
             totalInstitutes: Number(institutes.rows[0]?.count ?? 0),
@@ -162,6 +176,10 @@ export const instructorAnalytics = async (req, res) => {
     try {
         // Get instructor's courses and stats
         const courses = await pool.query(`SELECT COUNT(*) AS count FROM courses WHERE instructor_id = $1 AND is_active = TRUE`, [req.user.specificId]);
+        const enrollments = await pool.query(`SELECT COUNT(*) AS count FROM enrollments e
+       JOIN courses c ON e.course_id = c.id WHERE c.instructor_id = $1`, [req.user.specificId]);
+        const reviews = await pool.query(`SELECT COUNT(*) AS count FROM reviews r
+       JOIN courses c ON r.course_id = c.id WHERE c.instructor_id = $1`, [req.user.specificId]);
         const students = await pool.query(`SELECT COUNT(DISTINCT e.student_id) AS count FROM enrollments e
        JOIN courses c ON e.course_id = c.id WHERE c.instructor_id = $1`, [req.user.specificId]);
         const revenue = await pool.query(`SELECT COALESCE(SUM(p.amount), 0) AS total FROM payments p
@@ -200,9 +218,11 @@ export const instructorAnalytics = async (req, res) => {
     `, [req.user.specificId]);
         res.json({
             totalCourses: Number(courses.rows[0]?.count ?? 0),
+            totalEnrollments: Number(enrollments.rows[0]?.count ?? 0),
             totalStudents: Number(students.rows[0]?.count ?? 0),
             totalRevenue: Number(revenue.rows[0]?.total ?? 0),
             averageRating: Number(avgRating.rows[0]?.rating ?? 0),
+            totalReviews: Number(reviews.rows[0]?.count ?? 0),
             myCourses: myCourses.rows.map((row) => ({
                 id: row.id,
                 title: row.title,

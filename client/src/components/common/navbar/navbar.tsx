@@ -24,21 +24,19 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`fixed top-0 w-full z-50 transition-all  border-b border-primary duration-300 ${
+      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
         isSticky
-          ? "bg-background/80 backdrop-blur-lg border-b border-border/40 shadow-md"
-          : "bg-transparent"
+          ? "bg-background/95 backdrop-blur-md border-b border-border shadow-sm"
+          : "bg-transparent border-b border-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16 md:h-18">
           <div className="shrink-0 flex items-center gap-3">
-            <div className="w-10 h-10 bg-linear-to-r from-primary to-secondary rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
-              <span className="text-primary-foreground font-bold text-lg">
-                E
-              </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-md">
+              <span className="text-sm font-bold">E</span>
             </div>
-            <span className="text-xl font-bold bg-linear-to-r from-primary to-secondary bg-clip-text text-transparent hidden sm:inline">
+            <span className="text-xl font-bold tracking-tight text-foreground hidden sm:inline">
               EduHub
             </span>
           </div>
@@ -51,8 +49,8 @@ export default function Navbar() {
                 className={({ isActive }) =>
                   `text-sm font-medium transition-colors duration-200 ${
                     isActive
-                      ? "text-primary font-semibold"
-                      : "text-foreground/70 hover:text-primary"
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
                   }`
                 }
               >
@@ -63,36 +61,34 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2">
             <Button
+              variant="ghost"
               onClick={() => navigate("/login")}
-              className="cursor-pointer hover:bg-white border hover:border-primary hover:text-primary transition-all duration-200"
+              className="cursor-pointer text-foreground hover:bg-accent"
             >
-              Login
+              Log in
             </Button>
-
             <Popover>
               <PopoverTrigger asChild>
-                <Button className="cursor-pointer border border-primary hover:bg-white hover:text-primary transition-all duration-200">
-                  Sign Up
-                </Button>
+                <Button className="cursor-pointer shadow-sm">Sign up</Button>
               </PopoverTrigger>
-
               <PopoverContent
-                className="w-40 p-1 border border-primary"
+                className="w-44 p-1.5 rounded-lg shadow-lg"
                 align="end"
               >
-                <div
-                  className="cursor-pointer px-2 py-1 rounded-sm hover:bg-primary hover:text-white"
+                <button
+                  type="button"
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-accent"
                   onClick={() => navigate("/sign-up/instructor")}
                 >
-                  Instructor
-                </div>
-
-                <div
-                  className="cursor-pointer px-2 py-1 rounded-sm hover:bg-primary hover:text-white"
+                  As Instructor
+                </button>
+                <button
+                  type="button"
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-accent"
                   onClick={() => navigate("/sign-up/student")}
                 >
-                  Student
-                </div>
+                  As Student
+                </button>
               </PopoverContent>
             </Popover>
           </div>

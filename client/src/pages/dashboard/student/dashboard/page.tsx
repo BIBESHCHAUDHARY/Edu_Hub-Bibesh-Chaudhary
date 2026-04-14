@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +12,7 @@ import {
   Search,
   Calendar,
   MessageSquare,
-  Bell
+  Bell,
 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -45,7 +46,8 @@ const StudentDashboardPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get("/analytics/student")
+    api
+      .get("/analytics/student")
       .then((res) => setAnalytics(res.data))
       .catch((err) => {
         console.error(err);
@@ -56,38 +58,46 @@ const StudentDashboardPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p className="text-muted-foreground">Loading dashboard...</p>
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading dashboard...</p>
       </div>
     );
   }
 
   if (!analytics) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p className="text-muted-foreground">Failed to load dashboard data</p>
-      </div>
+      <Card className="max-w-md mx-auto mt-12">
+        <CardContent className="pt-6 text-center">
+          <p className="text-muted-foreground">
+            Failed to load dashboard data.
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Please refresh the page or try again later.
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
-  const enrolledCourses = analytics.enrolledCourses.map(course => ({
+  const enrolledCourses = analytics.enrolledCourses.map((course) => ({
     id: course.id,
     title: course.title,
     instructor: course.instructor || "Unknown Instructor",
     progress: course.progress,
     totalLessons: 20, // Mock data since we don't have this in analytics
-    completedLessons: Math.round(course.progress * 20 / 100), // Estimate
+    completedLessons: Math.round((course.progress * 20) / 100), // Estimate
     rating: course.rating,
     nextLesson: "Continue Learning", // Mock data
-    image: "/course-placeholder.jpg"
+    image: "/course-placeholder.jpg",
   }));
 
   const upcomingDeadlines = analytics.upcomingDeadlines;
-  const achievements = analytics.achievements.map(achievement => ({
+  const achievements = analytics.achievements.map((achievement) => ({
     title: achievement.title,
     description: achievement.title, // Using title as description
     date: achievement.date,
-    icon: achievement.type === 'course_completed' ? Trophy : Star
+    icon: achievement.type === "course_completed" ? Trophy : Star,
   }));
 
   const stats = [
@@ -95,60 +105,70 @@ const StudentDashboardPage = () => {
       title: "Courses Enrolled",
       value: analytics.coursesEnrolled.toString(),
       icon: BookOpen,
-      color: "text-blue-600"
+      color: "text-blue-600",
     },
     {
       title: "Courses Completed",
       value: analytics.coursesCompleted.toString(),
       icon: CheckCircle,
-      color: "text-green-600"
+      color: "text-green-600",
     },
     {
       title: "Hours Learned",
       value: analytics.hoursLearned.toString(),
       icon: Clock,
-      color: "text-purple-600"
+      color: "text-purple-600",
     },
     {
       title: "Certificates Earned",
       value: analytics.certificatesEarned.toString(),
       icon: Trophy,
-      color: "text-yellow-600"
-    }
+      color: "text-yellow-600",
+    },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">My Dashboard</h1>
-          <p className="text-muted-foreground">
-            Continue your learning journey and track your progress.
-          </p>
-        </div>
+    <div className="space-y-8">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+          My Dashboard
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Continue your learning journey and track your progress.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div />
         <div className="flex gap-2">
-          <Button variant="outline">
-            <Search className="h-4 w-4 mr-2" />
-            Browse Courses
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/dashboard/student/courses">
+              <Search className="h-4 w-4 mr-2" />
+              Browse Courses
+            </Link>
           </Button>
-          <Button>
-            <Bell className="h-4 w-4 mr-2" />
-            Notifications
+          <Button size="sm" asChild>
+            <Link to="/dashboard/student/notifications">
+              <Bell className="h-4 w-4 mr-2" />
+              Notifications
+            </Link>
           </Button>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <Card key={stat.title}>
+          <Card key={stat.title} className="overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {stat.title}
+              </CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <div className="text-2xl font-bold tracking-tight">
+                {stat.value}
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -156,21 +176,25 @@ const StudentDashboardPage = () => {
 
       {/* Main Content */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {/* Continue Learning */}
         <Card className="col-span-2">
           <CardHeader>
-            <CardTitle>Continue Learning</CardTitle>
+            <CardTitle className="text-lg">Continue Learning</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {enrolledCourses.map((course) => (
-                <div key={course.id} className="flex items-center space-x-4 p-4 border rounded-lg">
-                  <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
-                    <BookOpen className="h-8 w-8 text-gray-500" />
+                <div
+                  key={course.id}
+                  className="flex items-center gap-4 rounded-lg border border-border/60 bg-muted/30 p-4 transition-colors hover:bg-muted/50"
+                >
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <BookOpen className="h-7 w-7 text-muted-foreground" />
                   </div>
                   <div className="flex-1 space-y-1">
                     <h4 className="text-sm font-medium">{course.title}</h4>
-                    <p className="text-xs text-muted-foreground">by {course.instructor}</p>
+                    <p className="text-xs text-muted-foreground">
+                      by {course.instructor}
+                    </p>
                     <div className="flex items-center gap-2">
                       <div className="flex-1 bg-gray-200 rounded-full h-2">
                         <div
@@ -178,7 +202,9 @@ const StudentDashboardPage = () => {
                           style={{ width: `${course.progress}%` }}
                         ></div>
                       </div>
-                      <span className="text-xs text-muted-foreground">{course.progress}%</span>
+                      <span className="text-xs text-muted-foreground">
+                        {course.progress}%
+                      </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       Next: {course.nextLesson}
@@ -209,7 +235,9 @@ const StudentDashboardPage = () => {
                       {deadline.dueDate}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{deadline.task}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {deadline.task}
+                  </p>
                 </div>
               ))}
             </div>
@@ -232,8 +260,12 @@ const StudentDashboardPage = () => {
                   </div>
                   <div className="flex-1">
                     <h4 className="text-sm font-medium">{achievement.title}</h4>
-                    <p className="text-xs text-muted-foreground">{achievement.description}</p>
-                    <p className="text-xs text-muted-foreground">{achievement.date}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {achievement.description}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {achievement.date}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -286,4 +318,3 @@ const StudentDashboardPage = () => {
 };
 
 export default StudentDashboardPage;
-

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireInstitute } from "../middlewares/require-institute.js";
+import { requireActiveSubscription } from "../middlewares/require-active-subscription.js";
 import { requireAdmin } from "../middlewares/require-admin.js";
 import {
   createCategory,
@@ -16,8 +17,8 @@ router.get("/global", listGlobalCategories);
 router.get("/list", listCategories);
 
 router.post("/global", requireAdmin, createGlobalCategory);
-router.post("/create", requireInstitute, createCategory);
-router.put("/:id", requireInstitute, updateCategory);
-router.delete("/:id", requireInstitute, deleteCategory);
+router.post("/create", requireInstitute, requireActiveSubscription, createCategory);
+router.put("/:id", requireInstitute, requireActiveSubscription, updateCategory);
+router.delete("/:id", requireInstitute, requireActiveSubscription, deleteCategory);
 
 export default router;

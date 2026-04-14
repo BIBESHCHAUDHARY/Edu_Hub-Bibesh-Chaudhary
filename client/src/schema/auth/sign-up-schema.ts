@@ -53,6 +53,8 @@ export type StudentSignUpFormValues = z.infer<typeof studentSignUpFormSchema>;
 
 export const instructorSignUpFormSchema = z
   .object({
+    instituteId: z.string().trim().min(1, { message: "Please select an institute." }),
+
     firstName: z
       .string()
       .trim()
@@ -150,12 +152,22 @@ export const instituteFormSchema = z.object({
 
 export type InstituteFormValues = z.infer<typeof instituteFormSchema>;
 
+const courseContentItemSchema = z.object({
+  title: z.string().min(1, "Content title is required"),
+  content_type: z.string().min(1, "Content type is required"),
+  url: z.string().optional(),
+  sort_order: z.number().optional(),
+});
+
 export const courseFormSchema = z.object({
   title: z.string().min(3, "Course title must be at least 3 characters"),
   description: z.string().optional(),
   duration_hours: z.string().optional(),
   price: z.string().optional(),
   max_students: z.string().optional(),
+  content: z
+    .array(courseContentItemSchema)
+    .min(1, "Course must have at least one content item"),
 });
 
 export type CourseFormValues = z.infer<typeof courseFormSchema>;

@@ -22,6 +22,16 @@ interface Course {
   review_count: number;
 }
 
+interface Category {
+  id: number;
+  name: string;
+}
+
+interface Tag {
+  id: number;
+  name: string;
+}
+
 function CourseCardSkeleton() {
   return (
     <Card className="overflow-hidden border-0 shadow-md hover:shadow-lg transition-shadow">
@@ -46,16 +56,34 @@ export default function CoursesBrowsePage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
+  const [selectedTagId, setSelectedTagId] = useState<string>("");
+
+  useEffect(() => {
+    api
+      .get("/category/global")
+      .then((res) => setCategories(res.data.categories || []))
+      .catch(() => setCategories([]));
+    api
+      .get("/tag/list")
+      .then((res) => setTags(res.data.tags || []))
+      .catch(() => setTags([]));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
+    if (selectedCategoryId) params.set("category_id", selectedCategoryId);
+    if (selectedTagId) params.set("tag_id", selectedTagId);
+    setLoading(true);
     api
       .get(`/course/discover?${params}`)
       .then((res) => setCourses(res.data.courses || []))
       .catch(() => setCourses([]))
       .finally(() => setLoading(false));
-  }, [search]);
+  }, [search, selectedCategoryId, selectedTagId]);
 
   return (
     <>
@@ -84,8 +112,8 @@ export default function CoursesBrowsePage() {
             fit for your learning goals.
           </p>
 
-          {/* Search */}
-          <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-xl mx-auto pt-4">
+          {/* Search + Category filter */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-2xl mx-auto pt-4">
             <div className="relative flex-1">
               <Search
                 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
@@ -98,12 +126,34 @@ export default function CoursesBrowsePage() {
                 className="pl-9 h-11 rounded-full border-2 border-primary/20 focus:border-primary bg-background"
               />
             </div>
-            <Button
-              size="lg"
-              className="rounded-full h-11 px-6 bg-linear-to-r from-primary to-secondary hover:shadow-lg hover:shadow-primary/25 text-primary-foreground font-semibold"
-            >
-              Search
-            </Button>
+            <div className="flex flex-wrap gap-2 items-center justify-center sm:justify-start">
+              <span className="text-xs text-muted-foreground">Category:</span>
+              <select
+                value={selectedCategoryId}
+                onChange={(e) => setSelectedCategoryId(e.target.value)}
+                className="h-11 rounded-full border border-primary/20 bg-background px-3 text-sm"
+              >
+                <option value="">All</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-muted-foreground">Tag:</span>
+              <select
+                value={selectedTagId}
+                onChange={(e) => setSelectedTagId(e.target.value)}
+                className="h-11 rounded-full border border-primary/20 bg-background px-3 text-sm"
+              >
+                <option value="">All</option>
+                {tags.map((t) => (
+                  <option key={t.id} value={String(t.id)}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </section>

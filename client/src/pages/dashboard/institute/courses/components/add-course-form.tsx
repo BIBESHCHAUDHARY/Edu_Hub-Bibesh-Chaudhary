@@ -6,12 +6,12 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   courseFormSchema,
   type CourseFormValues,
 } from "@/schema/auth/sign-up-schema";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,14 @@ import { Separator } from "@/components/ui/separator";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Trash2 } from "lucide-react";
 
 interface AddCourseFormProps {
   /** Called with the new course id so the parent can redirect to course detail to add resources */
@@ -26,8 +34,21 @@ interface AddCourseFormProps {
   onCancel?: () => void;
 }
 
+const CONTENT_TYPES = [
+  { value: "video", label: "Video" },
+  { value: "link", label: "Link" },
+  { value: "image", label: "Image" },
+  { value: "document", label: "Document" },
+] as const;
+
 const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
   const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
+  const [tags, setTags] = useState<Array<{ id: number; name: string }>>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
@@ -37,13 +58,29 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
       duration_hours: undefined,
       price: undefined,
       max_students: undefined,
+      content: [{ title: "", content_type: "video", url: "", sort_order: 0 }],
     },
   });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "content",
+  });
+
+  useEffect(() => {
+    api
+      .get("/category/list")
+      .then((res) => setCategories(res.data.categories || []))
+      .catch(() => setCategories([]));
+    api
+      .get("/tag/list")
+      .then((res) => setTags(res.data.tags || []))
+      .catch(() => setTags([]));
+  }, []);
 
   const onSubmit = async (data: CourseFormValues) => {
     setLoading(true);
     try {
-      // Convert string values to numbers where needed
       const submitData = {
         title: data.title,
         description: data.description || undefined,
@@ -54,6 +91,19 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
         max_students: data.max_students
           ? parseInt(data.max_students)
           : undefined,
+        content: data.content.map((item, index) => ({
+          title: item.title,
+          content_type: item.content_type,
+          url: item.url || undefined,
+          sort_order: index,
+        })),
+        category_id: selectedCategoryId
+          ? parseInt(selectedCategoryId)
+          : undefined,
+        tag_ids:
+          selectedTagIds.length > 0
+            ? selectedTagIds.map((id) => parseInt(id))
+            : undefined,
       };
 
       const response = await api.post("/course/create", submitData);
@@ -62,7 +112,7 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
         const courseId = response.data?.course?.id;
         toast.success(
           courseId
-            ? "Course created! Add photos and videos on the next page."
+            ? "Course created! You can add more content on the course page."
             : "Course created successfully!"
         );
         form.reset();
@@ -132,6 +182,66 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
               )}
             />
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <FormLabel>Category</FormLabel>
+                <Select
+                  value={selectedCategoryId}
+                  onValueChange={setSelectedCategoryId}
+                  disabled={loading}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <FormLabel>Tags</FormLabel>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {tags.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No tags configured by admin.
+                    </p>
+                  ) : (
+                    tags.map((tag) => {
+                      const isSelected = selectedTagIds.includes(
+                        String(tag.id)
+                      );
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedTagIds((prev) =>
+                              prev.includes(String(tag.id))
+                                ? prev.filter((id) => id !== String(tag.id))
+                                : [...prev, String(tag.id)]
+                            )
+                          }
+                          className={`px-2 py-1 rounded-full text-xs border transition-colors ${
+                            isSelected
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-background text-muted-foreground border-border hover:bg-muted"
+                          }`}
+                          disabled={loading}
+                        >
+                          {tag.name}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
@@ -192,6 +302,119 @@ const AddCourseForm = ({ onSuccess, onCancel }: AddCourseFormProps) => {
                   </FormItem>
                 )}
               />
+            </div>
+
+            <Separator />
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <FormLabel className="text-base">
+                  Course content (at least one required) *
+                </FormLabel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    append({
+                      title: "",
+                      content_type: "video",
+                      url: "",
+                      sort_order: fields.length,
+                    })
+                  }
+                  disabled={loading}
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add item
+                </Button>
+              </div>
+              {fields.map((field, index) => (
+                <div
+                  key={field.id}
+                  className="flex flex-wrap items-end gap-3 p-3 rounded-lg border bg-muted/30 mb-3"
+                >
+                  <FormField
+                    control={form.control}
+                    name={`content.${index}.title`}
+                    render={({ field: f }) => (
+                      <FormItem className="flex-1 min-w-[140px]">
+                        <FormLabel className="text-xs">Title</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g. Introduction video"
+                            disabled={loading}
+                            {...f}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`content.${index}.content_type`}
+                    render={({ field: f }) => (
+                      <FormItem className="w-[120px]">
+                        <FormLabel className="text-xs">Type</FormLabel>
+                        <Select
+                          disabled={loading}
+                          value={f.value}
+                          onValueChange={f.onChange}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {CONTENT_TYPES.map((t) => (
+                              <SelectItem key={t.value} value={t.value}>
+                                {t.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`content.${index}.url`}
+                    render={({ field: f }) => (
+                      <FormItem className="flex-1 min-w-[160px]">
+                        <FormLabel className="text-xs">
+                          URL (optional)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://..."
+                            disabled={loading}
+                            {...f}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => remove(index)}
+                    disabled={loading || fields.length <= 1}
+                    className="shrink-0"
+                    title="Remove content item"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+              {form.formState.errors.content?.message && (
+                <p className="text-sm text-destructive mt-1">
+                  {form.formState.errors.content.message}
+                </p>
+              )}
             </div>
           </div>
 

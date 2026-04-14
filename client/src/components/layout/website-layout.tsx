@@ -6,7 +6,7 @@ import MobileFootbar from "./mobile-footbar";
 
 const WebsiteLayout = () => {
   return (
-    <main className="bg-white">
+    <main className="min-h-screen bg-background">
       <Navbar />
       <Outlet />
       <MobileFootbar />

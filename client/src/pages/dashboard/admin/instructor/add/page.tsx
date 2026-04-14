@@ -25,7 +25,7 @@ import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 
 interface Institute {
@@ -45,7 +45,8 @@ const AdminAddInstructorPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.get("/institute/list")
+    api
+      .get("/institute/list")
       .then((res) => setInstitutes(res.data.institutes ?? []))
       .catch((err) => {
         console.error(err);
@@ -93,21 +94,25 @@ const AdminAddInstructorPage = () => {
 
   if (loadingInstitutes) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-muted-foreground">Loading institutes...</p>
+      <div className="flex flex-col items-center justify-center min-h-[300px] gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading institutes...</p>
       </div>
     );
   }
 
   if (institutes.length === 0) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold text-primary">Add Instructor</h1>
-        <p className="text-muted-foreground">
-          No institutes found. Please create an institute first before adding instructors.
-        </p>
-        <Button onClick={() => navigate("/dashboard/admin/institutes/add")}>
-          Create Institute
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Add Instructor</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            No institutes found. Create an institute first, then add
+            instructors.
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/dashboard/admin/institutes/add">Create Institute</Link>
         </Button>
       </div>
     );
@@ -115,12 +120,14 @@ const AdminAddInstructorPage = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold text-primary">Add Instructor</h1>
-      <p className="text-sm text-muted-foreground">
-        Create an instructor account and assign to an institute
-      </p>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Add Instructor</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Create an instructor account and assign to an institute
+        </p>
+      </div>
 
-      <Separator className="my-4" />
+      <Separator className="my-6" />
 
       <Form {...form}>
         <form
@@ -289,7 +296,11 @@ const AdminAddInstructorPage = () => {
             )}
           />
 
-          <Button type="submit" className="w-full" disabled={loading || !selectedInstituteId}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={loading || !selectedInstituteId}
+          >
             {loading ? "Creating..." : "Add Instructor"}
           </Button>
         </form>

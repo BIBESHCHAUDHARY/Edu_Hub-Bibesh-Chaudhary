@@ -8,6 +8,8 @@ export declare const markContentComplete: (req: Request, res: Response) => Promi
 export declare const checkEnrollment: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
 export declare const myEnrollments: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
 export declare const listEnrollmentsByInstitute: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+/** List enrollments for a specific course. Allowed for institute (owner), instructor (assigned), or admin. */
+export declare const listEnrollmentsByCourse: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
 export declare const updateProgress: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
 /** Download certificate PDF for a completed enrollment (student only). */
 export declare const downloadCertificate: (req: Request, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;

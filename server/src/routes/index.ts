@@ -16,6 +16,8 @@ import tagRoutes from "./tag-routes.js";
 import discussionRoutes from "./discussion-routes.js";
 import analyticsRoutes from "./analytics-routes.js";
 import studentRoutes from "./student-routes.js";
+import chatRoutes from "./chat-routes.js";
+import contactRoutes from "./contact-routes.js";
 
 const router = Router();
 
@@ -35,5 +37,7 @@ router.use("/tag", tagRoutes);
 router.use("/discussion", discussionRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/student", studentRoutes);
+router.use("/chat", chatRoutes);
+router.use("/contact", contactRoutes);
 
 export default router;

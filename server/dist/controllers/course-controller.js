@@ -3,6 +3,7 @@ export const discoverCourses = async (req, res) => {
     const search = req.query.search || "";
     const institute_id = req.query.institute_id;
     const category_id = req.query.category_id;
+    const tag_id = req.query.tag_id;
     const min_price = req.query.min_price;
     const max_price = req.query.max_price;
     try {
@@ -32,6 +33,11 @@ export const discoverCourses = async (req, res) => {
             values.push(category_id);
             idx++;
         }
+        if (tag_id) {
+            query += ` AND EXISTS (SELECT 1 FROM course_tags ct WHERE ct.course_id = c.id AND ct.tag_id = $${idx})`;
+            values.push(tag_id);
+            idx++;
+        }
         if (min_price) {
             query += ` AND c.price >= $${idx}`;
             values.push(min_price);
@@ -51,20 +57,48 @@ export const discoverCourses = async (req, res) => {
         res.status(500).json({ message: "Server error" });
     }
 };
+async function canViewInactiveCourse(user, instituteOwnerUserId, courseInstructorUserId) {
+    if (user.role === "ADMIN" || user.role === "admin")
+        return true;
+    const uid = parseInt(user.userId, 10);
+    if (user.role === "INSTITUTE" && instituteOwnerUserId === uid)
+        return true;
+    if (user.role === "INSTRUCTOR") {
+        if (courseInstructorUserId != null && courseInstructorUserId === uid)
+            return true;
+        const { rows } = await pool.query(`SELECT 1 FROM instructors instr
+       JOIN institutes inst ON instr.institute_id = inst.id
+       WHERE instr.user_id = $1 AND inst.user_id = $2 AND instr.approved = TRUE`, [user.userId, instituteOwnerUserId]);
+        return rows.length > 0;
+    }
+    return false;
+}
 export const getCourseById = async (req, res) => {
     const { courseId } = req.params;
     try {
-        const { rows } = await pool.query(`SELECT c.*, i.name AS institute_name, u.full_name AS instructor_name
+        const { rows } = await pool.query(`SELECT c.*, i.name AS institute_name, u.full_name AS instructor_name,
+              i.user_id AS institute_owner_user_id, instr.user_id AS course_instructor_user_id
        FROM courses c
        JOIN institutes i ON c.institute_id = i.id
        LEFT JOIN instructors instr ON c.instructor_id = instr.id
        LEFT JOIN users u ON instr.user_id = u.id
-       WHERE c.id = $1 AND c.is_active = TRUE`, [courseId]);
+       WHERE c.id = $1`, [courseId]);
         if (rows.length === 0)
             return res.status(404).json({ message: "Course not found" });
+        const raw = rows[0];
+        if (!raw.is_active) {
+            if (!req.user) {
+                return res.status(404).json({ message: "Course not found" });
+            }
+            const ok = await canViewInactiveCourse(req.user, raw.institute_owner_user_id, raw.course_instructor_user_id);
+            if (!ok) {
+                return res.status(404).json({ message: "Course not found" });
+            }
+        }
+        const { institute_owner_user_id: _io, course_instructor_user_id: _ci, ...course } = raw;
         const avg = await pool.query("SELECT COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS count FROM reviews WHERE course_id = $1", [courseId]);
         res.json({
-            course: rows[0],
+            course,
             averageRating: avg.rows[0]?.avg_rating,
             totalReviews: avg.rows[0]?.count ?? 0,
         });
@@ -75,11 +109,31 @@ export const getCourseById = async (req, res) => {
     }
 };
 export const createCourse = async (req, res) => {
-    const { title, description, duration_hours, price, max_students, instructor_id, thumbnail_url, } = req.body;
+    const { title, description, duration_hours, price, max_students, instructor_id, thumbnail_url, content, category_id, tag_ids, } = req.body;
     if (!req.user)
         return res.status(401).json({ message: "Unauthorized" });
     if (!title) {
         return res.status(400).json({ message: "Course title is required" });
+    }
+    if (!Array.isArray(content) || content.length === 0) {
+        return res
+            .status(400)
+            .json({ message: "Course must have at least one content item." });
+    }
+    for (let i = 0; i < content.length; i++) {
+        const item = content[i];
+        if (!item || typeof item.title !== "string" || !item.title.trim()) {
+            return res
+                .status(400)
+                .json({ message: `Content item ${i + 1}: title is required.` });
+        }
+        if (!item.content_type ||
+            typeof item.content_type !== "string" ||
+            !item.content_type.trim()) {
+            return res
+                .status(400)
+                .json({ message: `Content item ${i + 1}: content type is required.` });
+        }
     }
     const client = await pool.connect();
     try {
@@ -91,6 +145,7 @@ export const createCourse = async (req, res) => {
             // Institute user - find their institute
             const { rows: instituteRows } = await client.query("SELECT id FROM institutes WHERE user_id = $1 AND is_active = TRUE", [req.user.userId]);
             if (instituteRows.length === 0) {
+                await client.query("ROLLBACK");
                 return res
                     .status(403)
                     .json({ message: "Institute not found or inactive" });
@@ -104,9 +159,8 @@ export const createCourse = async (req, res) => {
          JOIN institutes i ON instr.institute_id = i.id
          WHERE instr.user_id = $1 AND instr.approved = TRUE AND i.is_active = TRUE`, [req.user.userId]);
             if (instructorRows.length === 0) {
-                return res
-                    .status(403)
-                    .json({
+                await client.query("ROLLBACK");
+                return res.status(403).json({
                     message: "Instructor not found, not approved, or institute inactive",
                 });
             }
@@ -114,6 +168,7 @@ export const createCourse = async (req, res) => {
             instructorId = instructorRows[0].instructor_id;
         }
         else {
+            await client.query("ROLLBACK");
             return res.status(403).json({ message: "Access denied" });
         }
         const { rows: courseRows } = await client.query(`INSERT INTO courses (institute_id, instructor_id, title, description, duration_hours, price, max_students, thumbnail_url)
@@ -128,6 +183,32 @@ export const createCourse = async (req, res) => {
             max_students,
             thumbnail_url ?? null,
         ]);
+        const courseId = courseRows[0].id;
+        if (category_id != null) {
+            await client.query(`INSERT INTO course_categories (course_id, category_id)
+         VALUES ($1, $2)
+         ON CONFLICT DO NOTHING`, [courseId, category_id]);
+        }
+        if (Array.isArray(tag_ids) && tag_ids.length > 0) {
+            for (const tagId of tag_ids) {
+                await client.query(`INSERT INTO course_tags (course_id, tag_id)
+           VALUES ($1, $2)
+           ON CONFLICT DO NOTHING`, [courseId, tagId]);
+            }
+        }
+        for (let i = 0; i < content.length; i++) {
+            const item = content[i];
+            if (!item)
+                continue;
+            await client.query(`INSERT INTO course_content (course_id, title, content_type, url, sort_order)
+         VALUES ($1, $2, $3, $4, $5)`, [
+                courseId,
+                item.title.trim(),
+                String(item.content_type).trim(),
+                item.url && String(item.url).trim() ? item.url.trim() : null,
+                typeof item.sort_order === "number" ? item.sort_order : i,
+            ]);
+        }
         await client.query("COMMIT");
         res.status(201).json({
             message: "Course created successfully",
@@ -168,9 +249,7 @@ export const listCourses = async (req, res) => {
          JOIN institutes i ON instr.institute_id = i.id
          WHERE instr.user_id = $1 AND instr.approved = TRUE AND i.is_active = TRUE`, [req.user.userId]);
             if (instructorRows.length === 0) {
-                return res
-                    .status(403)
-                    .json({
+                return res.status(403).json({
                     message: "Instructor not found, not approved, or institute inactive",
                 });
             }
@@ -199,9 +278,12 @@ export const listCourses = async (req, res) => {
 };
 export const updateCourse = async (req, res) => {
     const { courseId } = req.params;
-    const updates = req.body;
+    const updates = { ...req.body };
     if (!req.user)
         return res.status(401).json({ message: "Unauthorized" });
+    if (req.user.role === "INSTRUCTOR") {
+        delete updates.instructor_id;
+    }
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
@@ -239,12 +321,22 @@ export const updateCourse = async (req, res) => {
         const updateFields = [];
         const values = [];
         let paramCount = 1;
+        const allowedKeys = new Set([
+            "title",
+            "description",
+            "duration_hours",
+            "price",
+            "max_students",
+            "is_active",
+            "instructor_id",
+            "thumbnail_url",
+        ]);
         Object.entries(updates).forEach(([key, value]) => {
-            if (value !== undefined) {
-                updateFields.push(`${key} = $${paramCount}`);
-                values.push(value);
-                paramCount++;
-            }
+            if (!allowedKeys.has(key) || value === undefined)
+                return;
+            updateFields.push(`${key} = $${paramCount}`);
+            values.push(value);
+            paramCount++;
         });
         if (updateFields.length === 0) {
             return res.status(400).json({ message: "No fields to update" });

@@ -15,7 +15,7 @@ export const enroll = async (req: Request, res: Response) => {
   try {
     await client.query("BEGIN");
     const { rows: courseRows } = await client.query(
-      "SELECT price FROM courses WHERE id = $1 AND is_active = TRUE",
+      "SELECT id, title, price, max_students FROM courses WHERE id = $1 AND is_active = TRUE",
       [course_id]
     );
     if (courseRows.length === 0) {
@@ -23,6 +23,10 @@ export const enroll = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Course not found" });
     }
     const price = Number(courseRows[0].price ?? 0);
+    const maxStudents =
+      courseRows[0].max_students != null
+        ? Number(courseRows[0].max_students)
+        : null;
     if (price > 0) {
       await client.query("ROLLBACK");
       return res.status(400).json({
@@ -37,13 +41,34 @@ export const enroll = async (req: Request, res: Response) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ message: "Already enrolled" });
     }
+    if (maxStudents != null) {
+      const { rows: countRows } = await client.query(
+        "SELECT COUNT(*) AS count FROM enrollments WHERE course_id = $1",
+        [course_id]
+      );
+      const enrolledCount = Number(countRows[0]?.count ?? 0);
+      if (enrolledCount >= maxStudents) {
+        await client.query("ROLLBACK");
+        return res
+          .status(409)
+          .json({
+            message: "Course is full. Maximum number of students reached.",
+          });
+      }
+    }
     const { rows } = await client.query(
       `INSERT INTO enrollments (student_id, course_id) VALUES ($1, $2)
        RETURNING id, student_id, course_id, enrolled_at, progress_percent`,
       [studentId, course_id]
     );
     await client.query("COMMIT");
-    res.status(201).json({ enrollment: rows[0] });
+    const enrollment = rows[0];
+    const courseTitle = String(courseRows[0].title ?? "Course");
+
+    const { emitCourseEnrolled } = await import("../utils/emit-enrollment.js");
+    await emitCourseEnrolled(studentId, course_id, courseTitle);
+
+    res.status(201).json({ enrollment });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error(err);
@@ -244,6 +269,60 @@ export const listEnrollmentsByInstitute = async (
        JOIN users u ON s.user_id = u.id
        ORDER BY e.enrolled_at DESC`,
       [instituteId]
+    );
+    res.json({ enrollments: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+/** List enrollments for a specific course. Allowed for institute (owner), instructor (assigned), or admin. */
+export const listEnrollmentsByCourse = async (req: Request, res: Response) => {
+  if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+  const courseId = req.params.courseId;
+  if (!courseId) return res.status(400).json({ message: "courseId required" });
+
+  try {
+    const { rows: courseRows } = await pool.query(
+      "SELECT id, institute_id, instructor_id FROM courses WHERE id = $1",
+      [Number(courseId)]
+    );
+    if (courseRows.length === 0)
+      return res.status(404).json({ message: "Course not found" });
+    const course = courseRows[0];
+    const instituteId = Number(course.institute_id);
+    const instructorId =
+      course.instructor_id != null ? Number(course.instructor_id) : null;
+
+    let allowed = false;
+    if (req.user.role === "admin") {
+      allowed = true;
+    } else if (req.user.role === "INSTITUTE") {
+      const { rows: instRows } = await pool.query(
+        "SELECT id FROM institutes WHERE user_id = $1",
+        [req.user.userId]
+      );
+      if (instRows.length > 0 && instRows[0].id === instituteId) allowed = true;
+    } else if (req.user.role === "INSTRUCTOR") {
+      if (req.user.specificId != null && req.user.specificId === instructorId)
+        allowed = true;
+    }
+
+    if (!allowed)
+      return res
+        .status(403)
+        .json({ message: "Access denied to this course's enrollments" });
+
+    const { rows } = await pool.query(
+      `SELECT e.id, e.student_id, e.course_id, e.enrolled_at, e.progress_percent, e.completed_at,
+              u.full_name AS student_name, u.email AS student_email
+       FROM enrollments e
+       JOIN students s ON e.student_id = s.id
+       JOIN users u ON s.user_id = u.id
+       WHERE e.course_id = $1
+       ORDER BY e.enrolled_at DESC`,
+      [Number(courseId)]
     );
     res.json({ enrollments: rows });
   } catch (err) {

@@ -9,6 +9,10 @@ export const createReview = async (req, res) => {
     if (rating < 1 || rating > 5)
         return res.status(400).json({ message: "rating must be 1-5" });
     try {
+        const { rows: enrollmentRows } = await pool.query("SELECT id FROM enrollments WHERE student_id = $1 AND course_id = $2", [studentId, course_id]);
+        if (enrollmentRows.length === 0) {
+            return res.status(403).json({ message: "Only enrolled students can review this course" });
+        }
         const { rows } = await pool.query(`INSERT INTO reviews (student_id, course_id, rating, comment)
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (student_id, course_id) DO UPDATE SET rating = $3, comment = $4, updated_at = now()

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 
 interface Instructor {
@@ -30,7 +30,6 @@ interface Instructor {
 const InstructorListPage = () => {
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchInstructors = async () => {
@@ -66,53 +65,64 @@ const InstructorListPage = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Instructors</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage registered instructors
+          <h1 className="text-2xl font-bold tracking-tight">Instructors</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Approve and manage instructors by institute
           </p>
         </div>
-
-        <Button onClick={() => navigate("add")}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Instructor
+        <Button asChild>
+          <Link to="/dashboard/admin/instructors/add">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Instructor
+          </Link>
         </Button>
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border bg-card">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Institute</TableHead>
-              <TableHead>Approved</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="bg-muted/50">Name</TableHead>
+              <TableHead className="bg-muted/50">Email</TableHead>
+              <TableHead className="bg-muted/50">Phone</TableHead>
+              <TableHead className="bg-muted/50">Institute</TableHead>
+              <TableHead className="bg-muted/50">Approved</TableHead>
             </TableRow>
           </TableHeader>
-
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center">
-                  Loading...
+                <TableCell colSpan={5} className="h-32 text-center">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    <span className="text-sm text-muted-foreground">
+                      Loading instructors...
+                    </span>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : instructors.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center">
-                  No instructors found
+                <TableCell colSpan={5} className="h-32 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    No instructors found.
+                  </p>
                 </TableCell>
               </TableRow>
             ) : (
               instructors.map((inst) => (
                 <TableRow key={inst.instructorId}>
-                  <TableCell>{inst.full_name}</TableCell>
-                  <TableCell>{inst.email}</TableCell>
-                  <TableCell>{inst.phone_number}</TableCell>
-                  <TableCell>{inst.instituteName}</TableCell>
+                  <TableCell className="font-medium">
+                    {inst.full_name}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {inst.email}
+                  </TableCell>
+                  <TableCell>{inst.phone_number || "—"}</TableCell>
+                  <TableCell>{inst.instituteName || "—"}</TableCell>
                   <TableCell>
                     <Switch
                       checked={inst.approved}

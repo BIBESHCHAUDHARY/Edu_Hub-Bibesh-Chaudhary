@@ -6,7 +6,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
 
 export default function InstructorProfilePage() {
-  const [profile, setProfile] = useState<{ full_name: string; email: string; phone?: string; bio?: string } | null>(null);
+  const [profile, setProfile] = useState<{
+    full_name: string;
+    email: string;
+    phone?: string;
+    bio?: string;
+  } | null>(null);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
@@ -33,17 +38,46 @@ export default function InstructorProfilePage() {
       .catch(() => toast.error("Update failed"));
   };
 
-  if (loading) return <div className="p-4">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[300px] gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading profile...</p>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <Card className="max-w-md mx-auto mt-12">
+        <CardContent className="pt-6 text-center">
+          <p className="text-muted-foreground">Could not load profile.</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <div className="space-y-4 max-w-lg">
-      <h1 className="text-2xl font-semibold">My Profile</h1>
+    <div className="space-y-6 max-w-lg">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Update your personal details
+        </p>
+      </div>
       <Card>
-        <CardHeader>Personal details</CardHeader>
+        <CardHeader>
+          <span className="text-sm font-medium text-muted-foreground">
+            Personal details
+          </span>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <label className="text-sm font-medium">Full name</label>
-            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
           </div>
           <div>
             <label className="text-sm font-medium">Email</label>
@@ -55,7 +89,11 @@ export default function InstructorProfilePage() {
           </div>
           <div>
             <label className="text-sm font-medium">Bio</label>
-            <Input value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Short bio..." />
+            <Input
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Short bio..."
+            />
           </div>
           <Button onClick={handleSave}>Save</Button>
         </CardContent>

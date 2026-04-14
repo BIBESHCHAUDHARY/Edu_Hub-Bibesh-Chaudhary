@@ -42,3 +42,27 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json({ message: "Invalid token" });
   }
 }
+
+/** Sets `req.user` when a valid Bearer token is present; otherwise continues without auth (for public routes that may behave differently when authenticated). */
+export function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return next();
+  }
+  const token = authHeader.split(" ")[1];
+  if (!token) return next();
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET as string) as unknown as MyJwtPayload;
+    if (decoded.userId && decoded.role) {
+      req.user = {
+        userId: decoded.userId,
+        role: decoded.role,
+        ...(decoded.specificId != null && { specificId: decoded.specificId }),
+        ...(decoded.instituteId != null && { instituteId: decoded.instituteId }),
+      };
+    }
+    next();
+  } catch {
+    next();
+  }
+}

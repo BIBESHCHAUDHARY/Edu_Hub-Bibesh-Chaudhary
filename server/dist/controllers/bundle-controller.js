@@ -1,4 +1,24 @@
 import pool from "../config/db.js";
+export const listActiveBundlesPublic = async (_req, res) => {
+    try {
+        const { rows } = await pool.query(`SELECT b.id,
+              b.name,
+              b.description,
+              b.price,
+              b.course_ids,
+              b.created_at,
+              i.name AS institute_name
+       FROM bundles b
+       JOIN institutes i ON b.institute_id = i.id
+       WHERE b.is_active = TRUE AND i.is_active = TRUE
+       ORDER BY b.created_at DESC`);
+        res.json({ bundles: rows });
+    }
+    catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error" });
+    }
+};
 export const createBundle = async (req, res) => {
     if (!req.user)
         return res.status(401).json({ message: "Unauthorized" });

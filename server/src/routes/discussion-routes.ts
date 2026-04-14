@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../middlewares/require-auth.js";
 import {
   createPost,
   listPostsByCourse,
@@ -7,8 +8,8 @@ import {
 
 const router = Router();
 
-router.get("/course/:courseId", listPostsByCourse);
-router.post("/course/:courseId", createPost);
-router.post("/course/:courseId/reply", replyToPost);
+router.get("/course/:courseId", requireAuth, listPostsByCourse);
+router.post("/course/:courseId", requireAuth, createPost);
+router.post("/course/:courseId/reply", requireAuth, replyToPost);
 
 export default router;

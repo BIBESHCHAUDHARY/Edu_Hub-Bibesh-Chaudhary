@@ -59,10 +59,14 @@ const AddInstituteForm = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold text-primary">Add Institute</h1>
-      <p className="text-sm text-muted-foreground">Create a new institute</p>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Add Institute</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Create a new institute account
+        </p>
+      </div>
 
-      <Separator className="my-4" />
+      <Separator className="my-6" />
 
       <Form {...form}>
         <form

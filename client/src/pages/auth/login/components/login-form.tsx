@@ -98,16 +98,16 @@ const LoginForm = () => {
 
   return (
     <>
-      <div className="flex flex-col space-y-2 pb-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-primary">
-          Login
-        </h1>
+      <div className="flex flex-col space-y-1.5">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+          Welcome back
+        </h2>
         <p className="text-sm text-muted-foreground">
-          To Login, please fill the form below
+          Sign in to your account to continue
         </p>
       </div>
 
-      <Separator className="my-4" />
+      <Separator className="my-6" />
 
       <Form {...form}>
         <form
@@ -177,38 +177,50 @@ const LoginForm = () => {
           <Button
             type="submit"
             disabled={loading}
-            className="h-10 w-full cursor-pointer rounded-md ml-auto"
+            className="h-11 w-full cursor-pointer rounded-lg font-medium shadow-sm"
           >
             {loading ? (
-              <div className="animate-spin rounded-full border-x-2 border-white p-2"></div>
+              <span className="flex items-center gap-2">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                Signing in...
+              </span>
             ) : (
-              "Login"
+              "Sign in"
             )}
           </Button>
         </form>
       </Form>
 
-      <div className="mt-3 flex w-full items-center justify-between">
-        <Link to="/forgot-password" className="text-sm hover:text-primary">
-          Forgot Password?
+      <div className="mt-5 flex w-full items-center justify-between text-sm">
+        <Link
+          to="/forgot-password"
+          className="text-muted-foreground hover:text-primary transition-colors"
+        >
+          Forgot password?
         </Link>
-
-        <Link to="/sign-up" className="text-sm hover:text-primary">
-          Sign Up
+        <Link
+          to="/sign-up"
+          className="font-medium text-primary hover:underline underline-offset-2"
+        >
+          Create account
         </Link>
       </div>
 
-      <div className="mt-2 w-full">
-        <div className="mb-4 flex items-center gap-4">
-          <hr className="grow border-t border-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Or</span>
-          <hr className="grow border-t border-muted-foreground" />
+      <div className="mt-6 w-full">
+        <div className="relative flex items-center gap-3">
+          <div className="flex-1 border-t border-border" />
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            or
+          </span>
+          <div className="flex-1 border-t border-border" />
         </div>
-
-        <div className="flex cursor-pointer items-center justify-center gap-4 rounded-xs border border-gray-300 py-1 text-sm font-medium">
-          <FcGoogle className="h-8 w-8" />
-          Continue With Google
-        </div>
+        <button
+          type="button"
+          className="mt-4 flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-border bg-background py-2.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+        >
+          <FcGoogle className="h-5 w-5" />
+          Continue with Google
+        </button>
       </div>
     </>
   );

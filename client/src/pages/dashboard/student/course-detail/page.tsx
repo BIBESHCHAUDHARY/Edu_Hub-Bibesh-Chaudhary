@@ -1,15 +1,29 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api } from "@/lib/api"; //get post
+import { Star } from "lucide-react";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
+
+type DiscussionPost = {
+  id: number;
+  course_id: number;
+  user_id: number;
+  parent_id: number | null;
+  content: string;
+  created_at: string;
+  author_name: string;
+  author_role?: string;
+};
 
 export default function StudentCourseDetailPage() {
-  const { courseId } = useParams(); //course id bata nikalxa
-  const [course, setCourse] = useState<Record<string, unknown> | null>(null); //course detail object rakhinxa (title, description, price, institute_name, etc.
+  const { courseId } = useParams();
+  const [course, setCourse] = useState<Record<string, unknown> | null>(null);
   const [content, setContent] = useState<
-    Array<{  //kasto state ho haru xa
+    Array<{
       id: number;
       title: string;
       content_type: string;
@@ -22,6 +36,9 @@ export default function StudentCourseDetailPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [enrolled, setEnrolled] = useState(false);
+  const [myRating, setMyRating] = useState<number | null>(null);
+  const [myComment, setMyComment] = useState("");
+  const [savingReview, setSavingReview] = useState(false);
   const [progress, setProgress] = useState<{
     enrollment_id: number;
     progress_percent: number;
@@ -29,10 +46,14 @@ export default function StudentCourseDetailPage() {
     completed_content_ids: number[];
   } | null>(null);
 
+  const [discussionPosts, setDiscussionPosts] = useState<DiscussionPost[]>([]);
+  const [discussionLoading, setDiscussionLoading] = useState(false);
+  const [questionDraft, setQuestionDraft] = useState("");
+  const [postingQuestion, setPostingQuestion] = useState(false);
+
   useEffect(() => {
     if (!courseId) return;
-    //k k fetch hunxa
-    Promise.all([ 
+    Promise.all([
       api.get(`/course/${courseId}`),
       api
         .get(`/course/${courseId}/content`)
@@ -43,15 +64,22 @@ export default function StudentCourseDetailPage() {
       api
         .get(`/enrollment/check/${courseId}`)
         .catch(() => ({ data: { enrolled: false } })),
+      api
+        .get(`/review/course/${courseId}/me`)
+        .catch(() => ({ data: { review: null } })),
     ])
-      .then(([courseRes, contentRes, reviewRes, enrollRes]) => { 
-        setCourse(courseRes.data.course); //responce all
+      .then(([courseRes, contentRes, reviewRes, enrollRes, myReviewRes]) => {
+        setCourse(courseRes.data.course);
         setContent(contentRes.data.content || []);
         setReviews(reviewRes.data.reviews || []);
-        // yeti enrool xa bhnaey progess data leyxa
         const isEnrolled = Boolean(enrollRes.data?.enrolled);
-        setEnrolled(isEnrolled); 
-        if (isEnrolled) { 
+        setEnrolled(isEnrolled);
+        const myReview = myReviewRes.data?.review;
+        if (myReview) {
+          setMyRating(myReview.rating);
+          setMyComment(myReview.comment ?? "");
+        }
+        if (isEnrolled) {
           return api
             .get(`/enrollment/course/${courseId}/progress`)
             .then((r) => setProgress(r.data));
@@ -61,21 +89,80 @@ export default function StudentCourseDetailPage() {
       .finally(() => setLoading(false));
   }, [courseId]);
 
-  const price = Number(course?.price ?? 0); //price = 0 vayai free course
-  const isPaidCourse = price > 0; //price > 0 vayai paid course
+  const loadDiscussions = () => {
+    if (!courseId) return;
+    setDiscussionLoading(true);
+    api
+      .get(`/discussion/course/${courseId}`)
+      .then((res) => setDiscussionPosts(res.data.posts || []))
+      .catch((err) => {
+        const msg =
+          err.response?.data?.message || "Failed to load discussions";
+        toast.error(msg);
+        setDiscussionPosts([]);
+      })
+      .finally(() => setDiscussionLoading(false));
+  };
+
+  useEffect(() => {
+    if (!courseId) return;
+    if (!enrolled) return;
+    loadDiscussions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, enrolled]);
+
+  const price = Number(course?.price ?? 0);
+  const isPaidCourse = price > 0;
   const [payLoading, setPayLoading] = useState<"khalti" | "esewa" | null>(null);
 
-  const handleEnroll = () => { 
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!courseId) return;
+    if (!enrolled) {
+      toast.error("You must be enrolled to leave a review.");
+      return;
+    }
+    if (!myRating) {
+      toast.error("Please select a rating between 1 and 5 stars.");
+      return;
+    }
+    setSavingReview(true);
+    api
+      .post("/review/create", {
+        course_id: Number(courseId),
+        rating: myRating,
+        comment: myComment.trim() || null,
+      })
+      .then(() => {
+        toast.success("Review saved");
+        return api
+          .get(`/review/course/${courseId}`)
+          .then((r) => setReviews(r.data.reviews || []));
+      })
+      .catch((err) => {
+        const msg =
+          err.response?.data?.message ||
+          "Failed to save review. Make sure you are enrolled in this course.";
+        toast.error(msg);
+      })
+      .finally(() => setSavingReview(false));
+  };
+
+  const handleEnroll = () => {
     if (!isPaidCourse) {
       api
-        .post("/enrollment/enroll", { course_id: Number(courseId) }) //free course vayai enrool na vayai paid ho bhaney hudaina
+        .post("/enrollment/enroll", { course_id: Number(courseId) })
         .then(() => {
           toast.success("Enrolled successfully");
           setEnrolled(true);
         })
-        .catch((err) =>
-          toast.error(err.response?.data?.message || "Enrollment failed")
-        );
+        .catch((err) => {
+          const msg = err.response?.data?.message || "Enrollment failed";
+          const isFull = err.response?.status === 409;
+          toast.error(
+            isFull ? "Course is full. Maximum number of students reached." : msg
+          );
+        });
       return;
     }
     // Paid course: must pay via gateway (handled by handlePayWithKhalti / handlePayWithEsewa)
@@ -85,17 +172,21 @@ export default function StudentCourseDetailPage() {
   const handlePayWithKhalti = () => {
     setPayLoading("khalti");
     api
-      .post("/payment/khalti/initiate", { course_id: Number(courseId) }) //backend dekhi url aauxa
+      .post("/payment/khalti/initiate", { course_id: Number(courseId) })
       .then((res) => {
         const url = res.data?.payment_url;
-        if (url) window.location.href = url; //url garara redirect हुन्छ
+        if (url) window.location.href = url;
         else {
           toast.error("Could not start payment");
           setPayLoading(null);
         }
       })
       .catch((err) => {
-        toast.error(err.response?.data?.message || "Could not start payment");
+        const msg = err.response?.data?.message || "Could not start payment";
+        const isFull = err.response?.status === 409;
+        toast.error(
+          isFull ? "Course is full. Maximum number of students reached." : msg
+        );
         setPayLoading(null);
       });
   };
@@ -103,7 +194,7 @@ export default function StudentCourseDetailPage() {
   const handlePayWithEsewa = () => {
     setPayLoading("esewa");
     api
-      .post("/payment/esewa/initiate", { course_id: Number(courseId) }) //backend dekhi url rw form data aauxa
+      .post("/payment/esewa/initiate", { course_id: Number(courseId) })
       .then((res) => {
         const formUrl = res.data?.esewa_form_url;
         const formData = res.data?.form_data;
@@ -127,12 +218,16 @@ export default function StudentCourseDetailPage() {
         form.submit();
       })
       .catch((err) => {
-        toast.error(err.response?.data?.message || "Could not start payment");
+        const msg = err.response?.data?.message || "Could not start payment";
+        const isFull = err.response?.status === 409;
+        toast.error(
+          isFull ? "Course is full. Maximum number of students reached." : msg
+        );
         setPayLoading(null);
       });
   };
 
-  if (loading || !course) return <div className="p-4">Loading...</div>; //enroll xa ke xaena progess dekhauxa,title and so
+  if (loading || !course) return <div className="p-4">Loading...</div>;
 
   const baseUrl =
     import.meta.env.VITE_API_URL?.replace("/api", "") ||
@@ -151,11 +246,11 @@ export default function StudentCourseDetailPage() {
           <p className="mt-2 text-sm">
             <strong>Institute:</strong> {course.institute_name as string}
           </p>
-          {/* {course.instructor_name && (
+          {course.instructor_name != null && course.instructor_name !== "" && (
             <p className="text-sm">
-              <strong>Instructor:</strong> {course.instructor_name as string}
+              <strong>Instructor:</strong> {String(course.instructor_name)}
             </p>
-          )} */}
+          )}
           <p className="font-medium">NPR {Number(course.price) || 0}</p>
           {enrolled && progress && (
             <p className="text-sm text-muted-foreground">
@@ -329,8 +424,194 @@ export default function StudentCourseDetailPage() {
           </ul>
         </div>
       )}
+
+      <div>
+        <div className="flex items-center justify-between gap-4 mb-2">
+          <h2 className="text-xl font-semibold">Q&amp;A</h2>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadDiscussions}
+            disabled={!enrolled || discussionLoading}
+          >
+            Refresh
+          </Button>
+        </div>
+
+        {!enrolled ? (
+          <Card>
+            <CardContent className="py-10 text-sm text-muted-foreground text-center">
+              Enroll in this course to ask questions and view instructor answers.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-4">
+            <Card>
+              <CardContent className="pt-4 space-y-3">
+                <p className="text-sm font-medium">Ask a question</p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!courseId) return;
+                    const q = questionDraft.trim();
+                    if (!q) {
+                      toast.error("Please type your question.");
+                      return;
+                    }
+                    setPostingQuestion(true);
+                    api
+                      .post(`/discussion/course/${courseId}`, { content: q })
+                      .then(() => {
+                        toast.success("Question posted");
+                        setQuestionDraft("");
+                        loadDiscussions();
+                      })
+                      .catch((err) =>
+                        toast.error(
+                          err.response?.data?.message ||
+                            "Failed to post question"
+                        )
+                      )
+                      .finally(() => setPostingQuestion(false));
+                  }}
+                  className="space-y-2"
+                >
+                  <Textarea
+                    value={questionDraft}
+                    onChange={(e) => setQuestionDraft(e.target.value)}
+                    placeholder="Write your question for the instructor..."
+                  />
+                  <Button type="submit" disabled={postingQuestion}>
+                    {postingQuestion ? "Posting..." : "Post question"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {discussionLoading ? (
+              <div className="flex flex-col items-center justify-center min-h-[180px] gap-4">
+                <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <p className="text-sm text-muted-foreground">
+                  Loading discussions...
+                </p>
+              </div>
+            ) : discussionPosts.length === 0 ? (
+              <Card>
+                <CardContent className="py-10 text-sm text-muted-foreground text-center">
+                  No questions yet. Be the first to ask.
+                </CardContent>
+              </Card>
+            ) : (
+              (() => {
+                const questions = discussionPosts.filter(
+                  (p) => p.parent_id == null
+                );
+                const answersByQuestion: Record<number, DiscussionPost[]> = {};
+                discussionPosts.forEach((p) => {
+                  if (p.parent_id != null) {
+                    answersByQuestion[p.parent_id] =
+                      answersByQuestion[p.parent_id] || [];
+                    answersByQuestion[p.parent_id].push(p);
+                  }
+                });
+
+                return (
+                  <div className="space-y-4">
+                    {questions.map((q) => (
+                      <Card key={q.id}>
+                        <CardHeader className="pb-2">
+                          <p className="text-sm font-medium">
+                            {q.author_name}
+                            <span className="text-xs text-muted-foreground font-normal">
+                              {" "}
+                              · {new Date(q.created_at).toLocaleString()}
+                            </span>
+                          </p>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                          <p className="text-sm whitespace-pre-wrap">
+                            {q.content}
+                          </p>
+                          {(answersByQuestion[q.id] || []).length > 0 ? (
+                            <>
+                              <Separator />
+                              <div className="space-y-3">
+                                {(answersByQuestion[q.id] || []).map((a) => (
+                                  <div key={a.id} className="space-y-1">
+                                    <p className="text-sm font-medium">
+                                      {a.author_name}
+                                      <span className="text-xs text-muted-foreground font-normal">
+                                        {" "}
+                                        ·{" "}
+                                        {new Date(
+                                          a.created_at
+                                        ).toLocaleString()}
+                                      </span>
+                                    </p>
+                                    <p className="text-sm whitespace-pre-wrap">
+                                      {a.content}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              Waiting for instructor response.
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        )}
+      </div>
+
       <div>
         <h2 className="text-xl font-semibold mb-2">Reviews</h2>
+        {enrolled && (
+          <Card className="mb-4">
+            <CardContent className="pt-4 space-y-3">
+              <h3 className="text-sm font-medium">Your rating</h3>
+              <form onSubmit={handleSubmitReview} className="space-y-3">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setMyRating(value)}
+                      className="p-1"
+                    >
+                      <Star
+                        className={`h-5 w-5 ${
+                          (myRating ?? 0) >= value
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {(myRating ?? 0) > 0 ? `${myRating}/5` : "Select rating"}
+                  </span>
+                </div>
+                <textarea
+                  className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  placeholder="Share your experience (optional)..."
+                  value={myComment}
+                  onChange={(e) => setMyComment(e.target.value)}
+                />
+                <Button type="submit" size="sm" disabled={savingReview}>
+                  {savingReview ? "Saving..." : "Submit review"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
         {reviews.length === 0 ? (
           <p className="text-muted-foreground">No reviews yet.</p>
         ) : (

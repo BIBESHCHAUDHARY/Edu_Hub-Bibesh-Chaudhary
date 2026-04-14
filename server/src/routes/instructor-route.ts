@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAdmin } from "../middlewares/require-admin.js";
 import { requireInstitute } from "../middlewares/require-institute.js";
+import { requireActiveSubscription } from "../middlewares/require-active-subscription.js";
 import { requireInstructor } from "../middlewares/require-instructor.js";
 import {
   listInstructor,
@@ -13,9 +14,9 @@ import {
 
 const router = Router();
 
-router.get("/list", requireInstitute, listInstructor);
+router.get("/list", requireInstitute, requireActiveSubscription, listInstructor);
 router.get("/admin/list", requireAdmin, listInstructor);
-router.patch("/approve/:instructorId", requireInstitute, toggleInstructorApproval);
+router.patch("/approve/:instructorId", requireInstitute, requireActiveSubscription, toggleInstructorApproval);
 router.patch("/admin/approve/:instructorId", requireAdmin, toggleInstructorApproval);
 
 

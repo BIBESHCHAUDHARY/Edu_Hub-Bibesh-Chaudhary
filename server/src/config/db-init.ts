@@ -50,6 +50,20 @@ export async function initializeDatabase() {
     `);
 
     await client.query(`
+      CREATE TABLE IF NOT EXISTS subscription_payments (
+        id SERIAL PRIMARY KEY,
+        institute_id INT NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+        plan_id INT NOT NULL REFERENCES subscription_plans(id),
+        amount DECIMAL(10,2) NOT NULL,
+        provider VARCHAR(20) NOT NULL,
+        provider_payment_id TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        metadata JSONB DEFAULT '{}',
+        created_at TIMESTAMP DEFAULT now()
+      );
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS students (
         id SERIAL PRIMARY KEY,
         user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -197,6 +211,16 @@ export async function initializeDatabase() {
     `);
 
     await client.query(`
+      CREATE TABLE IF NOT EXISTS instructor_payouts (
+        id SERIAL PRIMARY KEY,
+        payment_id INT NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+        instructor_id INT NOT NULL REFERENCES instructors(id) ON DELETE CASCADE,
+        amount DECIMAL(10,2) NOT NULL,
+        created_at TIMESTAMP DEFAULT now()
+      );
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS reviews (
         id SERIAL PRIMARY KEY,
         student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
@@ -237,6 +261,21 @@ export async function initializeDatabase() {
     `);
 
     await client.query(`
+      CREATE TABLE IF NOT EXISTS contact_submissions (
+        id SERIAL PRIMARY KEY,
+        first_name VARCHAR(100) NOT NULL,
+        last_name VARCHAR(100) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        phone VARCHAR(30),
+        subject VARCHAR(50) NOT NULL,
+        message TEXT NOT NULL,
+        status VARCHAR(20) DEFAULT 'new',
+        created_at TIMESTAMP DEFAULT now(),
+        updated_at TIMESTAMP DEFAULT now()
+      );
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS discussion_posts (
         id SERIAL PRIMARY KEY,
         course_id INT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -258,19 +297,20 @@ export async function initializeDatabase() {
       );
     `);
 
-    // Add instructor_id column to courses table if it doesn't exist (migration)
-    const columnExists = await client.query(`
-      SELECT column_name 
-      FROM information_schema.columns 
-      WHERE table_name='courses' AND column_name='instructor_id';
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS chat_messages (
+        id SERIAL PRIMARY KEY,
+        instructor_id INT NOT NULL REFERENCES instructors(id) ON DELETE CASCADE,
+        student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        sender_user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT now()
+      );
     `);
-    
-    if (columnExists.rows.length === 0) {
-      await client.query(`
-        ALTER TABLE courses 
-        ADD COLUMN instructor_id INT REFERENCES instructors(id) ON DELETE SET NULL;
-      `);
-    }
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_chat_messages_pair ON chat_messages(instructor_id, student_id, created_at);
+    `);
 
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_courses_institute ON courses(institute_id);
@@ -281,6 +321,13 @@ export async function initializeDatabase() {
       CREATE INDEX IF NOT EXISTS idx_reviews_course ON reviews(course_id);
       CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
       CREATE INDEX IF NOT EXISTS idx_course_content_course ON course_content(course_id);
+      CREATE INDEX IF NOT EXISTS idx_subscription_payments_institute ON subscription_payments(institute_id);
+    `);
+
+    await client.query(`
+      INSERT INTO subscription_plans (name, slug, price, duration_days, features)
+      VALUES ('Monthly', 'monthly', 100, 30, '[]')
+      ON CONFLICT (slug) DO NOTHING;
     `);
 
     console.log("All tables are initialized!");

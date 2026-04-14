@@ -19,11 +19,15 @@ import { Separator } from "@/components/ui/separator";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { api } from "@/lib/api";
+import { useEffect } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const InstructorSignUpForm = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [institutes, setInstitutes] = useState<Array<{ id: number; name: string }>>([]);
 
   const navigate = useNavigate();
 
@@ -35,37 +39,36 @@ const InstructorSignUpForm = () => {
       email: "",
       phoneNumber: "",
       password: "",
+      instituteId: "",
       // idDocument: undefined,
       // certifications: [],
       // cv: undefined,
     },
   });
 
+  useEffect(() => {
+    api
+      .get("/institute/public/list")
+      .then((res) => setInstitutes(res.data.institutes || []))
+      .catch(() => setInstitutes([]));
+  }, []);
+
   const onSubmit = async (data: InstructorSignUpFormValues) => {
     setLoading(true);
     try {
-      const res = await fetch(
-        "http://localhost:3000/api/auth/instructors/signup",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        }
-      );
-
-      const result = await res.json();
-
+      const res = await api.post("/auth/instructors/signup", {
+        ...data,
+        instituteId: Number(data.instituteId),
+      });
       if (res.status === 201) {
-        toast.success("Instructor signup successful");
+        toast.success("Instructor application submitted successfully");
         navigate("/login");
       }
-
-      localStorage.setItem("token", result.token);
     } catch (err) {
       console.log(err);
-      toast.error("Signup Error.");
+      const message =
+        (err as any)?.response?.data?.message || "Signup Error.";
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -88,6 +91,34 @@ const InstructorSignUpForm = () => {
           onSubmit={form.handleSubmit(onSubmit)}
         >
           <div className=" h-[calc(100vh-400px)] overflow-y-scroll space-y-4 px-1">
+            <FormField
+              control={form.control}
+              name="instituteId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Institute</FormLabel>
+                  <FormControl>
+                    <Select
+                      disabled={loading}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an institute" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {institutes.map((i) => (
+                          <SelectItem key={i.id} value={String(i.id)}>
+                            {i.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="firstName"

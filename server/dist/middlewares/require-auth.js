@@ -29,4 +29,29 @@ export function requireAuth(req, res, next) {
         return res.status(401).json({ message: "Invalid token" });
     }
 }
+/** Sets `req.user` when a valid Bearer token is present; otherwise continues without auth (for public routes that may behave differently when authenticated). */
+export function optionalAuth(req, res, next) {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return next();
+    }
+    const token = authHeader.split(" ")[1];
+    if (!token)
+        return next();
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.userId && decoded.role) {
+            req.user = {
+                userId: decoded.userId,
+                role: decoded.role,
+                ...(decoded.specificId != null && { specificId: decoded.specificId }),
+                ...(decoded.instituteId != null && { instituteId: decoded.instituteId }),
+            };
+        }
+        next();
+    }
+    catch {
+        next();
+    }
+}
 //# sourceMappingURL=require-auth.js.map

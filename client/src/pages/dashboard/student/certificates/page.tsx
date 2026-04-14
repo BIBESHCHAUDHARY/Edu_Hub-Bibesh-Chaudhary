@@ -88,24 +88,39 @@ export default function StudentCertificatesPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Certificates</h1>
-        <p className="text-sm text-muted-foreground">
-          Download certificates for courses you have completed.
+        <h1 className="text-2xl font-bold tracking-tight">Certificates</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Download certificates for courses you have completed
         </p>
       </div>
+
       {loading ? (
-        <p className="text-muted-foreground">Loading...</p>
+        <div className="flex flex-col items-center justify-center min-h-[280px] gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="text-sm text-muted-foreground">
+            Loading certificates...
+          </p>
+        </div>
       ) : enrollments.length === 0 ? (
-        <p className="text-muted-foreground">
-          No certificates yet. Complete courses to earn certificates!
-        </p>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <p className="font-medium text-muted-foreground">
+              No certificates yet
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Complete courses to earn certificates.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {enrollments.map((e) => (
-            <Card key={e.id}>
-              <CardHeader className="font-semibold">{e.title}</CardHeader>
+            <Card key={e.id} className="overflow-hidden">
+              <CardHeader className="pb-2">
+                <h3 className="text-base font-semibold">{e.title}</h3>
+              </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
                   {e.institute_name}

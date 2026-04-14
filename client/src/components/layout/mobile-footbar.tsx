@@ -12,8 +12,8 @@ const MobileFootbar = () => {
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 w-full z-50 bg-white md:hidden border-t-2 border-primary">
-        <div className="flex justify-around px-4 py-2">
+      <nav className="fixed bottom-0 left-0 w-full z-50 md:hidden border-t border-border bg-card/95 backdrop-blur-sm shadow-[0_-2px_10px_-4px_rgba(0,0,0,0.06)]">
+        <div className="flex justify-around px-2 py-2.5">
           {navItems.map((item) => {
             const isActive = pathname === item.path;
             const Icon = item.icon;
@@ -23,10 +23,10 @@ const MobileFootbar = () => {
                 key={item.path}
                 onClick={() => handleClick(item.path)}
                 className={cn(
-                  "flex flex-col items-center justify-center text-xs font-medium flex-1 transition-all duration-200 cursor-pointer ",
+                  "flex flex-col items-center justify-center gap-0.5 text-xs font-medium flex-1 py-1 transition-colors cursor-pointer rounded-lg min-w-0",
                   isActive
-                    ? "text-primary font-semibold scale-105"
-                    : "text-primary "
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Icon

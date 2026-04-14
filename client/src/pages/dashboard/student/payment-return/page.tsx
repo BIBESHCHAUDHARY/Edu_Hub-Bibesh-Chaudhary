@@ -54,19 +54,27 @@ export default function PaymentReturnPage() {
             ? parseFloat(String(decoded.total_amount).replace(/,/g, ""))
             : Number(decoded.total_amount);
         const parts = transactionUuid?.split("-") ?? [];
-        const courseId = parts[2];
-        if (!courseId || totalAmount == null || isNaN(totalAmount)) {
+        const kind = parts[1]; // "course" or "bundle"
+        const id = parts[2]; // course_id or bundle_id
+        if (!id || totalAmount == null || isNaN(totalAmount)) {
           setStatus("failed");
           toast.error("Invalid return data.");
           return;
         }
         confirmedRef.current = true;
 
-        const confirmPromise = api.post("/payment/esewa/confirm", {
-          transaction_uuid: transactionUuid,
-          course_id: Number(courseId),
-          total_amount: totalAmount,
-        });
+        const isBundle = kind === "bundle";
+        const confirmPromise = isBundle
+          ? api.post("/payment/esewa/bundle/confirm", {
+              transaction_uuid: transactionUuid,
+              bundle_id: Number(id),
+              total_amount: totalAmount,
+            })
+          : api.post("/payment/esewa/confirm", {
+              transaction_uuid: transactionUuid,
+              course_id: Number(id),
+              total_amount: totalAmount,
+            });
         const timeoutPromise = new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error("timeout")), CONFIRM_TIMEOUT_MS)
         );
@@ -74,7 +82,11 @@ export default function PaymentReturnPage() {
         Promise.race([confirmPromise, timeoutPromise])
           .then(() => {
             setStatus("success");
-            toast.success("Payment successful. You are now enrolled!");
+            toast.success(
+              isBundle
+                ? "Bundle purchased! You are now enrolled in all courses."
+                : "Payment successful. You are now enrolled!"
+            );
           })
           .catch((err) => {
             setStatus("failed");
@@ -83,8 +95,12 @@ export default function PaymentReturnPage() {
                 "Verification timed out. Check My Courses or try again."
               );
             } else {
+              const isFull = err?.response?.status === 409;
               toast.error(
-                err?.response?.data?.message || "Payment confirmation failed."
+                isFull
+                  ? "Course(s) full. Maximum number of students reached. Your payment will be refunded per policy."
+                  : err?.response?.data?.message ||
+                      "Payment confirmation failed."
               );
             }
           });
@@ -114,19 +130,28 @@ export default function PaymentReturnPage() {
     }
 
     const parts = purchaseOrderId?.split("_") ?? [];
-    const courseId = parts[2];
-    if (!courseId || !amount) {
+    const kind = parts[0];
+    const courseId =
+      kind === "edu" && parts[1] === "course" ? parts[2] : undefined;
+    const bundleId = kind === "bundle" ? parts[1] : undefined;
+    if ((!courseId && !bundleId) || !amount) {
       setStatus("failed");
       toast.error("Invalid return data.");
       return;
     }
 
     confirmedRef.current = true;
-    const confirmPromise = api.post("/payment/khalti/confirm", {
-      pidx,
-      course_id: Number(courseId),
-      amount: Number(amount),
-    });
+    const confirmPromise = courseId
+      ? api.post("/payment/khalti/confirm", {
+          pidx,
+          course_id: Number(courseId),
+          amount: Number(amount),
+        })
+      : api.post("/payment/khalti/bundle/confirm", {
+          pidx,
+          bundle_id: Number(bundleId),
+          amount: Number(amount),
+        });
     const timeoutPromise = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("timeout")), CONFIRM_TIMEOUT_MS)
     );
@@ -134,15 +159,22 @@ export default function PaymentReturnPage() {
     Promise.race([confirmPromise, timeoutPromise])
       .then(() => {
         setStatus("success");
-        toast.success("Payment successful. You are now enrolled!");
+        toast.success(
+          courseId
+            ? "Payment successful. You are now enrolled!"
+            : "Payment successful. You are now enrolled in bundle courses!"
+        );
       })
       .catch((err) => {
         setStatus("failed");
         if (err?.message === "timeout") {
           toast.error("Verification timed out. Check My Courses or try again.");
         } else {
+          const isFull = err?.response?.status === 409;
           toast.error(
-            err?.response?.data?.message || "Payment confirmation failed."
+            isFull
+              ? "Course is full. Maximum number of students reached. Your payment will be refunded per policy."
+              : err?.response?.data?.message || "Payment confirmation failed."
           );
         }
       });

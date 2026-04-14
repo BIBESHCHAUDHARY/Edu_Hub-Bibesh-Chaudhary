@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DollarSign, Users, BookOpen, GraduationCap } from "lucide-react";
 
 export default function InstituteReportsPage() {
-  const [stats, setStats] = useState<{ totalRevenue: number; totalEnrollments: number; totalCourses: number; totalInstructors: number } | null>(null);
+  const [stats, setStats] = useState<{
+    totalRevenue: number;
+    totalEnrollments: number;
+    totalCourses: number;
+    totalInstructors: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -14,30 +20,78 @@ export default function InstituteReportsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-4">Loading...</div>;
-  if (!stats) return <div className="p-4">Could not load reports.</div>;
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading reports...</p>
+      </div>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <Card className="max-w-md mx-auto mt-12">
+        <CardContent className="pt-6 text-center">
+          <p className="text-muted-foreground">Could not load reports.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Please try again later.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const statCards = [
+    {
+      title: "Total Revenue",
+      value: `NPR ${Number(stats.totalRevenue).toLocaleString()}`,
+      icon: DollarSign,
+      color: "text-emerald-600",
+    },
+    {
+      title: "Enrollments",
+      value: stats.totalEnrollments,
+      icon: Users,
+      color: "text-blue-600",
+    },
+    {
+      title: "Courses",
+      value: stats.totalCourses,
+      icon: BookOpen,
+      color: "text-violet-600",
+    },
+    {
+      title: "Instructors",
+      value: stats.totalInstructors,
+      icon: GraduationCap,
+      color: "text-amber-600",
+    },
+  ];
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Reports</h1>
-      <p className="text-sm text-muted-foreground">Institute performance summary</p>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="text-sm">Total Revenue</CardHeader>
-          <CardContent className="text-2xl font-bold">NPR {stats.totalRevenue.toFixed(0)}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="text-sm">Enrollments</CardHeader>
-          <CardContent className="text-2xl font-bold">{stats.totalEnrollments}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="text-sm">Courses</CardHeader>
-          <CardContent className="text-2xl font-bold">{stats.totalCourses}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="text-sm">Instructors</CardHeader>
-          <CardContent className="text-2xl font-bold">{stats.totalInstructors}</CardContent>
-        </Card>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Institute performance summary
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {statCards.map((s) => (
+          <Card key={s.title} className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {s.title}
+              </CardTitle>
+              <s.icon className={`h-4 w-4 ${s.color}`} />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tracking-tight">{s.value}</div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </div>
   );

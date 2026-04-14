@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { Computer, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { clearAuthentication } from "@/redux/slice/authentication-slice";
+import { clearSocket } from "@/lib/socket";
 import {
   Sidebar,
   SidebarContent,
@@ -36,6 +37,7 @@ export default function DashboardSidebar() {
   const userType = useAppSelector((state) => state.authentication.role);
 
   const handleLogout = () => {
+    clearSocket();
     dispatch(clearAuthentication());
     toast.success("Logged out successfully");
     navigate("/login");
@@ -59,11 +61,15 @@ export default function DashboardSidebar() {
 
   return (
     <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader className="border-b h-16 justify-center">
-        <div className="flex items-center gap-2">
-          <Computer className="h-4 w-4" />
+      <SidebarHeader className="border-b border-sidebar-border h-16 justify-center">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <span className="text-sm font-bold">E</span>
+          </div>
           {state === "expanded" && (
-            <span className="text-lg font-bold">Edu_Hub</span>
+            <span className="text-lg font-bold tracking-tight text-sidebar-foreground">
+              EduHub
+            </span>
           )}
         </div>
       </SidebarHeader>

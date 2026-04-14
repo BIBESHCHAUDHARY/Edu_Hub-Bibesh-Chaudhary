@@ -14,6 +14,13 @@ export interface Course {
   updated_at: Date;
 }
 
+export interface CreateCourseContentItem {
+  title: string;
+  content_type: string;
+  url?: string;
+  sort_order?: number;
+}
+
 export interface CreateCourseBody {
   title: string;
   description?: string;
@@ -22,6 +29,10 @@ export interface CreateCourseBody {
   max_students?: number;
   instructor_id?: number;
   thumbnail_url?: string;
+  /** At least one content item is required to create a course. */
+  content: CreateCourseContentItem[];
+  category_id?: number;
+  tag_ids?: number[];
 }
 
 export interface UpdateCourseBody {

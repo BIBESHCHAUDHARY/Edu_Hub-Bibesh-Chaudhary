@@ -11,6 +11,10 @@ export const StudentSignUpPage = lazy(
   () => import("@/pages/auth/sign-up/student")
 );
 
+export const InstituteSignUpPage = lazy(
+  () => import("@/pages/auth/sign-up/institute")
+);
+
 export const ForgotPasswordPage = lazy(
   () => import("@/pages/auth/forgot-password")
 );
@@ -87,6 +91,9 @@ export const StudentCertificatesPage = lazy(
 export const StudentPaymentReturnPage = lazy(
   () => import("@/pages/dashboard/student/payment-return/page")
 );
+export const StudentBundlesPage = lazy(
+  () => import("@/pages/dashboard/student/bundles/page")
+);
 
 // Instructor Dashboard Pages (extra)
 export const InstructorCoursesPage = lazy(
@@ -100,6 +107,18 @@ export const InstructorProfilePage = lazy(
 );
 export const InstructorDiscussionsPage = lazy(
   () => import("@/pages/dashboard/instructor/discussions/page")
+);
+export const InstructorCourseDiscussionsPage = lazy(
+  () => import("@/pages/dashboard/instructor/discussions/course/page")
+);
+export const InstructorEarningsPage = lazy(
+  () => import("@/pages/dashboard/instructor/earnings/page")
+);
+export const InstructorChatPage = lazy(
+  () => import("@/pages/dashboard/instructor/chat/page")
+);
+export const StudentChatPage = lazy(
+  () => import("@/pages/dashboard/student/chat/page")
 );
 
 // Institute Dashboard Pages (extra)
@@ -127,13 +146,22 @@ export const InstituteBundlesPage = lazy(
 export const InstituteReportsPage = lazy(
   () => import("@/pages/dashboard/institute/reports/page")
 );
+export const InstituteSubscriptionReturnPage = lazy(
+  () => import("@/pages/dashboard/institute/subscription-return/page")
+);
 
 // Admin Dashboard Pages (extra)
 export const AdminCategoriesPage = lazy(
   () => import("@/pages/dashboard/admin/categories/page")
 );
+export const AdminTagsPage = lazy(
+  () => import("@/pages/dashboard/admin/tags/page")
+);
 export const AdminPlansPage = lazy(
   () => import("@/pages/dashboard/admin/plans/page")
+);
+export const AdminInstituteSubscriptionsPage = lazy(
+  () => import("@/pages/dashboard/admin/plans/subscriptions/page")
 );
 export const AdminPaymentsPage = lazy(
   () => import("@/pages/dashboard/admin/payments/page")
@@ -143,6 +171,20 @@ export const AdminAnalyticsPage = lazy(
 );
 export const AdminSupportPage = lazy(
   () => import("@/pages/dashboard/admin/support/page")
+);
+
+export const AdminContactSubmissionsPage = lazy(
+  () => import("@/pages/dashboard/admin/contact-submissions/page")
+);
+
+export const StudentSupportPage = lazy(
+  () => import("@/pages/dashboard/student/support/page")
+);
+export const InstructorSupportPage = lazy(
+  () => import("@/pages/dashboard/instructor/support/page")
+);
+export const InstituteSupportPage = lazy(
+  () => import("@/pages/dashboard/institute/support/page")
 );
 
 // Website - public course browse

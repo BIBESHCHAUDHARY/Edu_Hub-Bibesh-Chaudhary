@@ -14,7 +14,7 @@ export default function Hero() {
           <div className="space-y-8 animate-in fade-in slide-in-from-left-4">
             <h1 className="text-5xl sm:text-6xl font-bold leading-tight text-balance">
               Empowering Education Through{" "}
-              <span className="bg-linear-to-r from-primary via-accent to-secondary bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 Technology
               </span>
             </h1>
@@ -34,7 +34,7 @@ export default function Hero() {
               <Button
                 size="lg"
                 variant="outline"
-                className="gap-2 font-semibold bg-transparent border-2 border-primary text-primary hover:bg-primary/5 transition-all duration-300 transform hover:scale-105"
+                className="gap-2 font-semibold border-2 border-primary text-primary hover:bg-primary/5 transition-all duration-200"
               >
                 <Play size={20} /> Watch Demo
               </Button>
@@ -42,7 +42,7 @@ export default function Hero() {
           </div>
 
           <div className="relative h-96 sm:h-full animate-in fade-in slide-in-from-right-4">
-            <div className="absolute inset-0 bg-linear-to-br from-primary/20 via-accent/10 to-secondary/20 rounded-2xl" />
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-secondary/20 rounded-2xl" />
             <img src={heroImage} alt="Learning" />
             {/* <svg
               className="w-full h-full"

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { toast } from "sonner";
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -12,6 +14,7 @@ export default function ContactForm() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -24,10 +27,13 @@ export default function ContactForm() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
+    setLoading(true);
+    try {
+      await api.post("/contact/submit", formData);
+      setSubmitted(true);
+      toast.success("Message sent!");
       setFormData({
         firstName: "",
         lastName: "",
@@ -36,8 +42,15 @@ export default function ContactForm() {
         subject: "",
         message: "",
       });
-      setSubmitted(false);
-    }, 3000);
+      setTimeout(() => setSubmitted(false), 2500);
+    } catch (err) {
+      const message =
+        (err as any)?.response?.data?.message ||
+        "Failed to send message. Please try again.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -151,9 +164,11 @@ export default function ContactForm() {
             <Button
               type="submit"
               size="lg"
+              disabled={loading}
               className="w-full gap-2 bg-linear-to-r from-primary to-secondary hover:shadow-2xl hover:shadow-primary/30 text-primary-foreground font-semibold transition-all duration-300 transform hover:scale-105"
             >
-              {submitted ? "Message Sent!" : "Send Message"} <Send size={20} />
+              {submitted ? "Message Sent!" : loading ? "Sending..." : "Send Message"}{" "}
+              <Send size={20} />
             </Button>
           </form>
         </div>

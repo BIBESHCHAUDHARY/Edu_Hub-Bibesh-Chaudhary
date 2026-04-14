@@ -23,6 +23,8 @@ interface Course {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  instructor_id?: number | null;
+  instructor_name?: string | null;
 }
 
 export default function InstituteCoursesPage() {
@@ -55,11 +57,11 @@ export default function InstituteCoursesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Courses</h1>
-          <p className="text-muted-foreground">
-            Manage your institute's courses
+          <h1 className="text-2xl font-bold tracking-tight">Courses</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Manage your institute&apos;s courses
           </p>
         </div>
         <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
@@ -73,7 +75,7 @@ export default function InstituteCoursesPage() {
             <SheetHeader>
               <SheetTitle>Add New Course</SheetTitle>
             </SheetHeader>
-            <div className="mt-6">
+            <div className="mt-2 h-[calc(100vh-8rem)] overflow-y-auto px-4">
               <AddCourseForm
                 onSuccess={handleCourseCreated}
                 onCancel={() => setIsSheetOpen(false)}
@@ -84,14 +86,19 @@ export default function InstituteCoursesPage() {
       </div>
 
       {loading ? (
-        <p>Loading courses...</p>
-      ) : courses.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground text-lg">No courses yet.</p>
-          <p className="text-sm text-muted-foreground mt-2">
-            Start by adding your first course.
-          </p>
+        <div className="flex flex-col items-center justify-center min-h-[280px] gap-3">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="text-sm text-muted-foreground">Loading courses...</p>
         </div>
+      ) : courses.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <p className="font-medium text-muted-foreground">No courses yet</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Add your first course to get started.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
@@ -118,6 +125,16 @@ export default function InstituteCoursesPage() {
                 {course.description && (
                   <p className="text-sm text-muted-foreground line-clamp-2">
                     {course.description}
+                  </p>
+                )}
+                {course.instructor_id ? (
+                  <p className="text-xs text-muted-foreground">
+                    Created by instructor:{" "}
+                    {course.instructor_name || "Unknown instructor"}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Created by institute
                   </p>
                 )}
                 <Link

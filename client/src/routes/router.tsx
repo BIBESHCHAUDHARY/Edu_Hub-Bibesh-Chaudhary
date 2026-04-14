@@ -12,6 +12,7 @@ import {
   AboutUsPage,
   ContactUsPage,
   StudentSignUpPage,
+  InstituteSignUpPage,
   ForgotPasswordPage,
   InstructorSignUpPage,
   AdminInstitueListPage,
@@ -22,10 +23,13 @@ import {
   AdminInstructorAddPage,
   AdminDashboardPage,
   AdminCategoriesPage,
+  AdminTagsPage,
   AdminPlansPage,
   AdminPaymentsPage,
   AdminAnalyticsPage,
   AdminSupportPage,
+  AdminContactSubmissionsPage,
+  AdminInstituteSubscriptionsPage,
   InstituteDashboardPage,
   InstituteCoursesPage,
   InstituteCourseDetailPage,
@@ -39,6 +43,10 @@ import {
   InstructorAnalyticsPage,
   InstructorProfilePage,
   InstructorDiscussionsPage,
+  InstructorCourseDiscussionsPage,
+  InstructorEarningsPage,
+  InstructorChatPage,
+  StudentChatPage,
   StudentDashboardPage,
   StudentCoursesPage,
   StudentMyCoursesPage,
@@ -47,10 +55,16 @@ import {
   StudentNotificationsPage,
   StudentCertificatesPage,
   StudentPaymentReturnPage,
+  StudentBundlesPage,
   InstituteReportsPage,
+  InstituteSubscriptionReturnPage,
   CoursesBrowsePage,
+  StudentSupportPage,
+  InstructorSupportPage,
+  InstituteSupportPage,
 } from "./lazy-files";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import InstituteSubscriptionGuard from "@/components/layout/institute-subscription-guard";
 
 const router = createBrowserRouter([
   {
@@ -120,6 +134,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "sign-up/institute",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteSignUpPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "forgot-password",
         element: (
           <Suspense fallback={<Loader />}>
@@ -182,10 +204,26 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "admin/tags",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminTagsPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "admin/plans",
         element: (
           <Suspense fallback={<Loader />}>
             <AdminPlansPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "admin/plans/subscriptions",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminInstituteSubscriptionsPage />
           </Suspense>
         ),
       },
@@ -214,6 +252,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "admin/contact-submissions",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <AdminContactSubmissionsPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "institute",
         element: (
           <Suspense fallback={<Loader />}>
@@ -225,7 +271,9 @@ const router = createBrowserRouter([
         path: "institute/instructors",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstitueInstructorListPage />
+            <InstituteSubscriptionGuard>
+              <InstitueInstructorListPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -233,7 +281,9 @@ const router = createBrowserRouter([
         path: "institute/instructors/add",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteInstructorAddPage />
+            <InstituteSubscriptionGuard>
+              <InstituteInstructorAddPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -241,7 +291,9 @@ const router = createBrowserRouter([
         path: "institute/courses",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteCoursesPage />
+            <InstituteSubscriptionGuard>
+              <InstituteCoursesPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -249,7 +301,9 @@ const router = createBrowserRouter([
         path: "institute/courses/:courseId",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteCourseDetailPage />
+            <InstituteSubscriptionGuard>
+              <InstituteCourseDetailPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -257,7 +311,9 @@ const router = createBrowserRouter([
         path: "institute/enrollments",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteEnrollmentsPage />
+            <InstituteSubscriptionGuard>
+              <InstituteEnrollmentsPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -265,7 +321,17 @@ const router = createBrowserRouter([
         path: "institute/revenue",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteRevenuePage />
+            <InstituteSubscriptionGuard>
+              <InstituteRevenuePage />
+            </InstituteSubscriptionGuard>
+          </Suspense>
+        ),
+      },
+      {
+        path: "institute/subscription/return",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteSubscriptionReturnPage />
           </Suspense>
         ),
       },
@@ -273,7 +339,9 @@ const router = createBrowserRouter([
         path: "institute/analytics",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteAnalyticsPage />
+            <InstituteSubscriptionGuard>
+              <InstituteAnalyticsPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -281,7 +349,9 @@ const router = createBrowserRouter([
         path: "institute/categories",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteCategoriesPage />
+            <InstituteSubscriptionGuard>
+              <InstituteCategoriesPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -289,7 +359,9 @@ const router = createBrowserRouter([
         path: "institute/bundles",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteBundlesPage />
+            <InstituteSubscriptionGuard>
+              <InstituteBundlesPage />
+            </InstituteSubscriptionGuard>
           </Suspense>
         ),
       },
@@ -297,7 +369,17 @@ const router = createBrowserRouter([
         path: "institute/reports",
         element: (
           <Suspense fallback={<Loader />}>
-            <InstituteReportsPage />
+            <InstituteSubscriptionGuard>
+              <InstituteReportsPage />
+            </InstituteSubscriptionGuard>
+          </Suspense>
+        ),
+      },
+      {
+        path: "institute/support",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstituteSupportPage />
           </Suspense>
         ),
       },
@@ -342,6 +424,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "instructor/chat",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstructorChatPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "instructor/discussions",
         element: (
           <Suspense fallback={<Loader />}>
@@ -350,10 +440,42 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "instructor/discussions/:courseId",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstructorCourseDiscussionsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "instructor/support",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstructorSupportPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "instructor/earnings",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <InstructorEarningsPage />
+          </Suspense>
+        ),
+      },
+      {
         path: "student",
         element: (
           <Suspense fallback={<Loader />}>
             <StudentDashboardPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "student/chat",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <StudentChatPage />
           </Suspense>
         ),
       },
@@ -410,6 +532,22 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<Loader />}>
             <StudentCertificatesPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "student/bundles",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <StudentBundlesPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "student/support",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <StudentSupportPage />
           </Suspense>
         ),
       },

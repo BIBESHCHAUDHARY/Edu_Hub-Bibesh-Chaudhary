@@ -56,10 +56,12 @@ export default function InstructorCoursesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">My Courses</h1>
-          <p className="text-muted-foreground">Manage courses you've created</p>
+          <h1 className="text-2xl font-bold tracking-tight">My Courses</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Manage courses you teach
+          </p>
         </div>
         <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
           <SheetTrigger asChild>
@@ -83,14 +85,19 @@ export default function InstructorCoursesPage() {
       </div>
 
       {loading ? (
-        <p>Loading courses...</p>
-      ) : courses.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground text-lg">No courses yet.</p>
-          <p className="text-sm text-muted-foreground mt-2">
-            Start by creating your first course.
-          </p>
+        <div className="flex flex-col items-center justify-center min-h-[280px] gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="text-sm text-muted-foreground">Loading courses...</p>
         </div>
+      ) : courses.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <p className="font-medium text-muted-foreground">No courses yet</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Create your first course using the button above.
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
